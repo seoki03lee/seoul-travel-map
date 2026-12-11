@@ -87,6 +87,40 @@ const REPORT = {
     return !!(A1 && A2 && A3);
   },
 
+  // v7: ④ 해석 '예시로 채우기' — 지금 조건의 분석 숫자로 만든 예시 초안 (규칙 기반, 계획표 7장 v7)
+  example() {
+    const msg = document.getElementById("r-exmsg");
+    const A1 = analysis1(UI.gu, UI.hour, UI.wk), A2 = analysis2(UI.gu, UI.cat, UI.sub), A3 = analysis3(A1, A2);
+    if (!A1 || !A2 || !A3) { msg.innerHTML = `<p class="msg err">예시를 만들려면 분석 1·2·3이 모두 계산되어야 합니다. ① 자료 넣기에서 파일을 넣어 주세요.</p>`; return; }
+    const ids = ["r-fact", "r-ans", "r-lim", "r-use"], els = ids.map((id) => document.getElementById(id));
+    if (els.some((e) => e.value.trim()) && !confirm("이미 쓴 내용이 있습니다. 예시 문장으로 바꿀까요? (지금 쓴 내용은 지워집니다)")) return;
+    const wkT = UI.wk ? "주말" : "평일", when = `${wkT} ${UI.hour}시`, cl = catLabel(), gu = guLabel();
+    const t1 = A1.rows[0], t2 = A2.rows[0], n1 = A1.rows.length, K = A3.K;
+    const avg = A1.rows.reduce((a, r) => a + r.dens, 0) / n1;
+    const ratio = t1.dens / A1.rows[n1 - 1].dens;
+    const top3 = A1.rows.slice(0, 3).map((r) => `${r.d.name}(${fmtN(r.dens)}명/km²)`).join(", ");
+    const fact = `2026년 7월 생활인구로 ${gu} ${n1}개 행정동의 ${when} 인구 밀집도(평균 생활인구 ÷ 면적)를 계산하니, ${top3} 순으로 높았다. ` +
+      `가장 높은 ${josa(t1.d.name, "은", "는")} 가장 낮은 ${A1.rows[n1 - 1].d.name}의 약 ${fmtN(ratio, 1)}배이고, ${gu} 평균(${fmtN(avg)}명/km²)보다 높다. ` +
+      (t2.n ? `${cl} 시설은 ${gu}에 있는 ${fmtN(A2.total)}곳 가운데 ${josa(t2.d.name, "이", "가")} ${fmtN(t2.n)}곳으로 가장 많았다.` : `${cl} 시설은 ${gu}에 기록된 곳이 없었다.`);
+    const same = A1.rows[0].d.i === A2.rows[0].d.i;
+    const ans = (A3.both.length
+      ? `완전히 같지는 않지만 일부 겹친다. 밀집도 상위 ${K}개 동과 ${cl} 시설 수 상위 ${K}개 동을 비교하면 ${A3.both.length}곳(${A3.both.slice(0, 5).map((r) => r.d.name).join(", ")}${A3.both.length > 5 ? " 등" : ""})이 두 목록에 모두 들어 있다. ` +
+      (A3.cutN === 0 ? `단, ${cl} 시설이 0곳인 동이 많아 0곳인 동도 공동 순위로 상위 ${K}위 안에 들어가므로, 이 겹침은 크게 보면 안 된다. ` : "")
+      : `같지 않다고 볼 수 있다. 밀집도 상위 ${K}개 동 가운데 ${cl} 시설 수도 상위 ${K}개 안에 드는 동은 한 곳도 없었다. `) +
+      (same ? `특히 ${josa(t1.d.name, "은", "는")} 밀집도와 시설 수 모두 1위였다.` : `다만 밀집도 1위(${t1.d.name})와 시설 수 1위(${t2.d.name})는 서로 다른 동이었다.`);
+    const lim = `생활인구는 통신 자료로 만든 내국인 추정값이라 외국인 관광객은 빠져 있고, ${wkT} ${A1.nDays}일의 평균이다. 시설 수는 등록된 기록의 개수라서 시설의 크기나 인기, 실제로 영업 중인지는 알 수 없다. ` +
+      `그래서 '사람이 많아서 시설이 많다'처럼 원인을 말하거나, 시설이 많은 동이 여행하기 좋은 곳이라고 단정할 수는 없다.` + (A1.noData.length ? ` 또 인구 자료가 없는 ${A1.noData.length}개 동은 비교에서 빠졌다.` : "");
+    const pick = A3.both[0] || A3.rows[0], q = quietHour(pick.d, UI.wk);
+    let use = q ? `${pick.d.name}처럼 ${A3.both.length ? "사람과 시설이 함께 몰린" : "붐비는"} 동은 ${wkT} 9~21시 중 ${q.h}시 무렵이 가장 덜 붐볐다(${fmtN(q.dens)}명/km²). 이런 동은 덜 붐비는 시간에 방문하도록 순서를 짜면 좋겠다. ` : "";
+    if (TRIP.items.length) {
+      const R = TRIP.compute(), last = R[R.length - 1], busy = R.filter((r) => r.crowd);
+      use += `우리 여행계획표는 ${R.length}곳을 ${TRIP.start}에 출발해 둘러보는 일정으로, 직선거리 합계 약 ${fmtN(last.total, 1)}km이다. ` +
+        (busy.length ? `이 중 ${busy.map((r) => r.s.n).join(", ")}에는 그 동이 붐비는 시간대에 도착하므로 순서를 바꾸는 것을 고려할 수 있다.` : `도착 시간대에 특히 붐비는 동은 없었다.`);
+    } else use += `③ 여행계획에서 장소를 담으면 도착 시간대의 붐빔까지 함께 확인할 수 있다.`;
+    [fact, ans, lim, use].forEach((v, i) => { const e = els[i]; e.value = v; e.classList.remove("filled"); void e.offsetWidth; e.classList.add("filled"); e.style.height = "auto"; e.style.height = Math.max(58, e.scrollHeight + 4) + "px"; });
+    msg.innerHTML = `<p class="msg ok">${escH(gu)} · ${escH(cl)} · ${when} 기준 예시를 채웠습니다. 조건을 바꾸고 다시 누르면 새 숫자로 바뀝니다. 그대로 내지 말고 팀의 말로 다듬어 주세요.</p>`;
+  },
+
   async print() {
     MAP.shot = await MAP.snapshotAsync();
     const ok = this.build();
@@ -101,4 +135,5 @@ const REPORT = {
 
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("r-print").addEventListener("click", () => REPORT.print());
+  document.getElementById("r-example").addEventListener("click", () => REPORT.example());
 });

@@ -227,6 +227,11 @@
   #explain .use .tag { background: var(--or); }
   #nav-trip { background: var(--navy); }
   footer { color: #8a7d70; }
+  .exbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: #fff6e6; border: 1px dashed #f0c48a; border-radius: 14px; padding: 10px 14px; margin: 10px 0 4px; font-size: 14px; }
+  .exbar button { font: inherit; font-weight: 700; font-size: 15px; padding: 7px 16px; border: 2px solid var(--or); background: #fff; color: var(--or-d); border-radius: 999px; cursor: pointer; }
+  .exbar button:hover { background: var(--or-ll); }
+  textarea.filled { animation: exFill .9s ease; }
+  @keyframes exFill { from { background: #ffe9c7; } to { background: #fff; } }
   /* ===== 단계 전환: 화면을 꽉 채우는 캐리어가 주황 천을 끌고 지나감 → 덮인 사이 화면이 바뀌고 다시 드러남 ===== */
   .step { transition: opacity .3s ease; } .step.leave { opacity: .4; } .step.enter { opacity: 1; }
   #trip-fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none; overflow: hidden; }
@@ -267,7 +272,7 @@
     <g transform="translate(300 96)"><path d="M0 0 C -9 -10 -9 -22 0 -24 C 9 -22 9 -10 0 0 Z" fill="#24364a"/><circle cx="0" cy="-16" r="4" fill="#fff"/></g>
   </svg>
   <h1><span class="todo">[앱 이름]</span> — 서울 여행 도시 분석</h1>
-  <p class="team"><span class="todo">[팀명]</span> · AI와 SW 기초 팀 프로젝트 · v7 (2026-12-11)</p>
+  <p class="team">김.이.강 · AI와 SW 기초 팀 프로젝트 · v7 (2026-12-11)</p>
   <p class="lead">서울을 여행하려는 사람이 <b>여행 분류와 시간대</b>를 고르면, 행정동별 <b>인구 밀집도와 시설 수</b>를
     지도·그래프로 비교하고, 고른 장소로 <b>여행계획표</b>를 만들 수 있는 앱입니다.</p>
 </header>
@@ -493,6 +498,9 @@
 <section id="interp">
   <h2>④ 우리의 해석 쓰고 PDF로 저장</h2>
   <p>② 둘러보기의 '결과 설명'은 앱이 숫자로 만든 문장입니다. 아래에는 <b>우리 팀의 말로</b> 해석을 씁니다. 수치를 넣고, 단정하지 않습니다.</p>
+  <div class="exbar"><button type="button" id="r-example">✏️ 예시로 채우기</button>
+    <span>지금 고른 조건(구·분류·시간대)의 분석 숫자로 <b>예시 문장</b>을 채워 줍니다. 예시는 초안이니 <b>우리 팀의 말로 고쳐 쓰세요.</b></span></div>
+  <div id="r-exmsg"></div>
   <label for="r-fact">① 확인한 사실 — 어떤 조건과 계산으로 어떤 수치가 나왔나</label>
   <textarea id="r-fact" placeholder="예: 종로구 평일 14시 인구 밀집도는 이화동이 73,833명/km²로 가장 높았다."></textarea>
   <label for="r-ans">② 질문에 대한 답 — 사람이 몰리는 곳과 시설이 몰린 곳은 같은가 (수치 포함)</label>
@@ -503,7 +511,7 @@
   <textarea id="r-use"></textarea>
   <button type="button" id="r-print">PDF로 저장 (인쇄 창 열기)</button>
   <div id="r-msg"></div>
-  <p class="note">인쇄 창에서 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르고 저장합니다. 파일 이름은 <b>팀명_결과_날짜</b>로 뜹니다.
+  <p class="note">인쇄 창에서 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르고 저장합니다. 파일 이름은 <b>김.이.강_결과_날짜</b>로 뜹니다.
     PDF에는 지금 고른 조건 그대로의 질문·출처·조건·지도·그래프·표·설명 문장·해석·여행계획표·한계가 들어갑니다.
     색이 빠지면 인쇄 창의 '배경 그래픽'을 켜세요. 발표에 쓸 PDF는 시연과 같은 조건(종로구)으로 저장합니다.</p>
 </section>
@@ -523,12 +531,12 @@
 <!-- 인쇄 전용 보고서 (PDF 저장 버튼을 누르면 채워짐) -->
 <div id="report"></div>
 <footer>
-  이 앱은 인터넷 연결이나 설치 없이 이 파일 하나로 실행됩니다. 글꼴은 컴퓨터에 설치된 기본 글꼴(맑은 고딕)을 씁니다.
+  이 앱은 인터넷 연결이나 설치 없이 실행됩니다. 글꼴은 앱에 넣은 나눔스퀘어라운드를 쓰고, 읽지 못하면 맑은 고딕으로 보입니다.
   지도 배경 © OpenStreetMap 기여자 (ODbL 1.0) — 그림으로만 쓰고 계산에는 쓰지 않습니다.<br>
   글꼴: 나눔스퀘어라운드 (NAVER, SIL Open Font License 1.1 — lib/fonts에 포함, 인터넷 없이 씀).<br>
   외부 라이브러리: SheetJS Community Edition 0.18.5 (엑셀 파일 읽기, Apache License 2.0, https://sheetjs.com) · MapLibre GL JS 4.7.1 (지도, BSD 3-Clause License, https://maplibre.org).<br>
   행정동 면적은 경계 좌표로 계산했습니다 (구면 근사, 지구 반지름 6,378,137m). 대형점포 좌표는 중부원점 TM(EPSG:5174)을 위경도로 바꿔 씁니다.<br>
-  공공데이터의 분석·해석과 이 앱의 제작은 <span class="todo">[팀명]</span>이 했으며, 앱 제작에 생성형 AI(Claude)를 활용했습니다.
+  공공데이터의 분석·해석과 이 앱의 제작은 김.이.강이 했으며, 앱 제작에 생성형 AI(Claude)를 활용했습니다.
 </footer>
 
 </main>
