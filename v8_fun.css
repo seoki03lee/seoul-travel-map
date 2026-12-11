@@ -1,0 +1,159 @@
+/* ===== v8 재미 요소: 움직임 + 여행 여권(미션 스탬프) + 미니 게임 =====
+   분석 숫자·색의 뜻은 바꾸지 않음. 인쇄(PDF)에는 나오지 않음. 동작 줄이기 설정이면 움직임을 끔. */
+
+/* --- 머리글 그림이 살아 움직임 --- */
+header.hero .art .fx-cloud { animation: fxCloud 9s ease-in-out infinite alternate; }
+header.hero .art .fx-cloud.b { animation-duration: 12s; animation-delay: -4s; }
+header.hero .art .fx-halo { transform-box: fill-box; transform-origin: center; animation: fxHalo 3s ease-in-out infinite; }
+header.hero .art .fx-trail { animation: fxTrail 1.6s linear infinite; }
+header.hero .art .fx-pin { transform-box: fill-box; transform-origin: 50% 100%; animation: fxPin 2.4s ease-in-out infinite; }
+@keyframes fxCloud { from { transform: translateX(-14px); } to { transform: translateX(18px); } }
+@keyframes fxHalo { 0%, 100% { transform: scale(1); opacity: .25; } 50% { transform: scale(1.25); opacity: .12; } }
+@keyframes fxTrail { to { stroke-dashoffset: -26; } }
+@keyframes fxPin { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(-9px); } 80% { transform: translateY(0); } 88% { transform: translateY(-4px); } }
+
+/* --- 단계 화면이 열릴 때 상자가 차례로 올라옴 --- */
+.step.on > section, .step.on > details, .step.on > .next { animation: fxRise .55s cubic-bezier(.2,.8,.3,1) both; }
+.step.on > :nth-child(2) { animation-delay: .08s; } .step.on > :nth-child(3) { animation-delay: .16s; }
+.step.on > :nth-child(4) { animation-delay: .24s; } .step.on > :nth-child(5) { animation-delay: .32s; }
+@keyframes fxRise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+#stepnav .ico { display: inline-block; transition: transform .2s; }
+#stepnav button:hover .ico { animation: fxWiggle .5s ease; }
+@keyframes fxWiggle { 25% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(10deg) scale(1.15); } }
+#stepnav button.fx-bump { animation: fxBump .5s ease; }
+@keyframes fxBump { 30% { transform: translateY(-6px) scale(1.06); } 60% { transform: translateY(1px) scale(.98); } }
+#nav-trip.fx-pop { animation: fxPopBadge .5s ease; }
+@keyframes fxPopBadge { 40% { transform: scale(1.7); } }
+
+/* --- 그래프: 막대가 자라고 점이 톡 나타남 (시간 막대를 끄는 동안은 멈춤) --- */
+.qcard.on svg.chart g.hit > rect:nth-of-type(2) { transform-box: fill-box; transform-origin: left center; animation: fxBar .6s cubic-bezier(.2,.8,.3,1) both; }
+.qcard.on svg.chart g.hit > text.vl { animation: fxFade .4s .35s both; }
+.qcard.on svg.chart g.hit:nth-of-type(2) > * { animation-delay: .04s; } .qcard.on svg.chart g.hit:nth-of-type(3) > * { animation-delay: .08s; }
+.qcard.on svg.chart g.hit:nth-of-type(4) > * { animation-delay: .12s; } .qcard.on svg.chart g.hit:nth-of-type(5) > * { animation-delay: .16s; }
+.qcard.on svg.chart g.hit:nth-of-type(6) > * { animation-delay: .20s; } .qcard.on svg.chart g.hit:nth-of-type(7) > * { animation-delay: .24s; }
+.qcard.on svg.chart g.hit:nth-of-type(8) > * { animation-delay: .28s; } .qcard.on svg.chart g.hit:nth-of-type(9) > * { animation-delay: .32s; }
+.qcard.on svg.chart g.hit:nth-of-type(n+10) > * { animation-delay: .36s; }
+.qcard.on svg.chart g.hit circle { transform-box: fill-box; transform-origin: center; animation: fxDot .45s cubic-bezier(.3,1.6,.5,1) both; }
+.qcard.on svg.chart g.hit:nth-of-type(3n+1) circle { animation-delay: .1s; } .qcard.on svg.chart g.hit:nth-of-type(3n+2) circle { animation-delay: .2s; }
+@keyframes fxBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fxDot { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes fxFade { from { opacity: 0; } to { opacity: 1; } }
+body.fx-quiet .qcard.on svg.chart * { animation: none !important; }
+
+/* --- 시간 고르기 옆 하늘 (해·달이 시간에 따라 움직임) --- */
+.fx-sky { position: relative; display: inline-block; width: 96px; height: 40px; border-radius: 12px; overflow: hidden; vertical-align: middle;
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,.08); transition: background 0.6s ease; }
+.fx-sky .orb { position: absolute; font-size: 20px; line-height: 1; transform: translate(-50%, -50%); transition: left .45s ease, top .45s ease; }
+.fx-sky .city { position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+  background: linear-gradient(90deg, transparent 4%, #24364a 4% 14%, transparent 14% 18%, #24364a 18% 26%, transparent 26% 30%, #24364a 30% 44%, transparent 44% 48%,
+    #24364a 48% 56%, transparent 56% 60%, #24364a 60% 76%, transparent 76% 80%, #24364a 80% 94%, transparent 94%); opacity: .55; }
+.fx-sky .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .6s; }
+.fx-sky.night .star { opacity: .9; animation: fxTwinkle 1.8s ease-in-out infinite alternate; }
+@keyframes fxTwinkle { to { opacity: .2; } }
+
+/* --- 자료 넣기: 활주로 진행 막대 --- */
+.fx-runway { margin: 8px 0 4px; max-width: 520px; }
+.fx-runway .track { position: relative; height: 34px; border-radius: 999px; background: #24364a; overflow: visible; }
+.fx-runway .track::before { content: ""; position: absolute; left: 16px; right: 16px; top: 50%; border-top: 3px dashed rgba(255,255,255,.55); }
+.fx-runway .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #f08a4b, #f7c548); opacity: .9; transition: width .9s cubic-bezier(.3,1,.4,1); }
+.fx-runway .plane { position: absolute; top: 50%; font-size: 24px; transform: translate(-50%, -55%) rotate(0deg); transition: left .9s cubic-bezier(.3,1,.4,1); filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.fx-runway.done .plane { animation: fxTakeoff 1.2s .9s ease-in forwards; }
+@keyframes fxTakeoff { to { transform: translate(40px, -120%) rotate(-20deg); opacity: 0; } }
+.fx-runway .marks { display: flex; justify-content: space-between; font-size: 12px; color: #8a7d70; padding: 2px 6px 0; }
+.fx-runway .marks span.on { color: var(--or-d); font-weight: 700; }
+.bigbtn.go-step { animation: fxBreathe 1.6s ease-in-out infinite; }
+@keyframes fxBreathe { 50% { transform: scale(1.06); box-shadow: 0 8px 22px rgba(196,86,31,.38); } }
+
+/* --- 여행 여권 버튼 + 여권 창 --- */
+#fx-pass-btn { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center; gap: 8px; font: inherit; font-weight: 800; font-size: 15px;
+  padding: 8px 16px 8px 8px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(120deg, #2f4a66, #24364a); cursor: pointer;
+  box-shadow: 0 8px 22px rgba(36,54,74,.35); transition: transform .15s; }
+#fx-pass-btn:hover { transform: translateY(-3px) rotate(-2deg); }
+#fx-pass-btn .ring { --p: 0; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px;
+  background: radial-gradient(#2f4a66 58%, transparent 60%), conic-gradient(var(--sun) calc(var(--p) * 1%), rgba(255,255,255,.18) 0); }
+#fx-pass-btn small { display: block; font-size: 11px; font-weight: 700; color: #ffd9b8; line-height: 1.1; }
+#fx-pass-btn.fx-bump { animation: fxBump .6s ease; }
+#fx-pass { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: rgba(30,24,18,.45); backdrop-filter: blur(3px); }
+#fx-pass.open { display: grid; animation: fxFade .2s both; }
+#fx-pass .book { width: min(680px, 94vw); max-height: 90vh; overflow: auto; border-radius: 20px; background: #fffaf2;
+  box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: fxOpenBook .45s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes fxOpenBook { from { transform: perspective(900px) rotateY(-35deg) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+#fx-pass .cover { position: relative; padding: 20px 24px 16px; color: #fff; background: linear-gradient(120deg, #2f4a66, #1c2b3b); }
+#fx-pass .cover small { letter-spacing: 4px; color: var(--sun); font-weight: 800; font-size: 12px; }
+#fx-pass .cover h3 { margin: 2px 0 6px; font-size: 24px; }
+#fx-pass .cover .lv { font-size: 15px; } #fx-pass .cover .lv b { color: var(--sun); }
+#fx-pass .cover .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.15); margin-top: 8px; overflow: hidden; }
+#fx-pass .cover .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f08a4b, var(--sun)); transition: width .8s ease; }
+#fx-pass .cover .x { position: absolute; right: 14px; top: 12px; font: inherit; font-size: 22px; background: none; border: 0; color: #fff; cursor: pointer; }
+#fx-pass .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; padding: 20px 22px;
+  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(36,54,74,.05) 27px 28px); }
+.fx-stamp { text-align: center; font-size: 12.5px; line-height: 1.35; }
+.fx-stamp .seal { width: 96px; height: 96px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; position: relative; }
+.fx-stamp.got .seal { color: var(--c); border: 4px double var(--c); background: radial-gradient(circle, rgba(255,255,255,.6), transparent 70%), color-mix(in srgb, var(--c) 10%, transparent);
+  transform: rotate(var(--r)); box-shadow: inset 0 0 0 4px rgba(255,255,255,.4); }
+.fx-stamp.got .seal::after { content: attr(data-date); position: absolute; bottom: 10px; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.fx-stamp.no .seal { border: 3px dashed #d7c9bb; color: #cdbfb1; font-size: 30px; }
+.fx-stamp.new .seal { animation: fxSlam .55s cubic-bezier(.3,1.5,.5,1) both; }
+.fx-stamp b { display: block; font-size: 13.5px; } .fx-stamp.no b { color: #9c8f82; } .fx-stamp span { color: #7d7064; }
+#fx-pass .foot { display: flex; justify-content: space-between; align-items: center; padding: 0 22px 18px; font-size: 12.5px; color: #8a7d70; }
+#fx-pass .foot button { font: inherit; font-size: 12px; background: none; border: 1px solid #d7c9bb; border-radius: 999px; padding: 3px 10px; color: #8a7d70; cursor: pointer; }
+@keyframes fxSlam { from { transform: rotate(var(--r)) scale(2.4); opacity: 0; } 70% { opacity: 1; } to { transform: rotate(var(--r)) scale(1); opacity: 1; } }
+
+/* --- 스탬프 알림 --- */
+#fx-toasts { position: fixed; right: 18px; bottom: 84px; z-index: 70; display: flex; flex-direction: column-reverse; gap: 10px; pointer-events: none; }
+.fx-toast { display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 340px; padding: 10px 16px 10px 10px; border-radius: 16px; background: #fff;
+  box-shadow: 0 10px 28px rgba(47,42,37,.22); border-left: 6px solid var(--c, var(--or)); animation: fxToastIn .45s cubic-bezier(.2,1.2,.3,1) both; pointer-events: auto; cursor: pointer; }
+.fx-toast.out { animation: fxToastOut .35s ease forwards; }
+.fx-toast .seal { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; color: var(--c);
+  border: 3px double var(--c); --r: -12deg; animation: fxSlam .6s .15s cubic-bezier(.3,1.5,.5,1) both; }
+.fx-toast small { display: block; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--c); }
+.fx-toast b { font-size: 15px; } .fx-toast span { display: block; font-size: 12.5px; color: #7d7064; }
+@keyframes fxToastIn { from { transform: translateX(120%) rotate(6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fxToastOut { to { transform: translateX(120%); opacity: 0; } }
+
+/* --- 꽃가루 · 날아가는 핀 --- */
+.fx-bit { position: fixed; z-index: 80; pointer-events: none; width: 9px; height: 14px; border-radius: 2px; }
+.fx-fly { position: fixed; z-index: 80; pointer-events: none; font-size: 26px; line-height: 1; }
+
+/* --- 미니 게임: 어디가 더 붐빌까? --- */
+#fx-quiz { border: 2px solid #f6d9a8 !important; background: linear-gradient(160deg, #fffaf0, #fff3e2) !important; }
+#fx-quiz .qh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#fx-quiz .qh h4 { margin: 4px 0; font-size: 16px; }
+#fx-quiz .score { font-size: 13px; color: #7d7064; } #fx-quiz .score b { color: var(--or-d); font-size: 15px; }
+#fx-quiz .score .fire { display: inline-block; animation: fxWiggle .8s ease infinite; }
+#fx-quiz .ask { font-size: 15.5px; font-weight: 700; color: var(--navy); margin: 6px 0 8px; }
+#fx-quiz .cond { font-size: 12px; color: #8a7d70; }
+#fx-quiz .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#fx-quiz .choices button { position: relative; overflow: hidden; font: inherit; font-size: 15px; font-weight: 700; text-align: left; padding: 10px 12px; min-height: 56px;
+  border: 2px solid #f0dcc8; border-radius: 14px; background: #fff; color: var(--ink); cursor: pointer; transition: transform .12s, border-color .2s; }
+#fx-quiz .choices button:not(:disabled):hover { transform: translateY(-2px); border-color: var(--or); }
+#fx-quiz .choices button .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(47,111,143,.14); transition: width .9s cubic-bezier(.2,.8,.3,1); }
+#fx-quiz .choices button .t { position: relative; display: block; }
+#fx-quiz .choices button .v { position: relative; display: block; font-size: 12px; font-weight: 400; color: #5f554b; min-height: 1em; }
+#fx-quiz .choices button.right { border-color: #1f7a1f; background: #f1f9ef; animation: fxBump .5s ease; }
+#fx-quiz .choices button.right .bar { background: rgba(31,122,31,.18); }
+#fx-quiz .choices button.right .t::after { content: " ✓"; color: #1f7a1f; }
+#fx-quiz .choices button.wrong { border-color: #c0392b; background: #fdf1ef; animation: fxShake .45s ease; }
+#fx-quiz .choices button.wrong .t::after { content: " ✗"; color: #c0392b; }
+#fx-quiz .choices button:disabled { cursor: default; }
+@keyframes fxShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+#fx-quiz .res { min-height: 1.5em; margin: 8px 0 2px; font-size: 14px; }
+#fx-quiz .res .ok { color: #1f7a1f; font-weight: 800; } #fx-quiz .res .no { color: #c0392b; font-weight: 800; }
+#fx-quiz .go { font: inherit; font-weight: 700; font-size: 14px; padding: 6px 16px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(120deg, #f08a4b, var(--or-d)); cursor: pointer; }
+#fx-quiz .lock { font-size: 14px; color: #7d7064; }
+
+/* --- 여행계획: 새로 담은 줄 반짝, 경로 점 차례로 --- */
+.triptab tbody tr.fx-new td { animation: fxNewRow 1.4s ease; }
+@keyframes fxNewRow { 0% { background: #ffe1c4; } 100% { background: transparent; } }
+.routesvg.fx-draw polyline { animation: fxFade .8s both; }
+.routesvg.fx-draw circle, .routesvg.fx-draw circle + text { transform-box: fill-box; transform-origin: center; animation: fxDot .45s cubic-bezier(.3,1.6,.5,1) both; }
+
+@media (max-width: 600px) { #fx-quiz .choices { grid-template-columns: 1fr; } #fx-pass-btn .lbl { display: none; } #fx-pass-btn { padding-right: 8px; } }
+@media (prefers-reduced-motion: reduce) {
+  header.hero .art *, .step.on > *, #stepnav *, .qcard.on svg.chart *, .fx-runway *, .bigbtn.go-step, .fx-stamp .seal, .fx-toast, .fx-toast .seal, #fx-pass .book,
+  #fx-quiz *, .triptab tr td, .routesvg * { animation: none !important; transition: none !important; }
+}
+@media print { #fx-pass-btn, #fx-pass, #fx-toasts, .fx-bit, .fx-fly, #fx-quiz { display: none !important; } }
+/* 시간 막대 길이가 눈금(300px)과 안 맞던 것 바로잡기 (#controls 규칙이 150px로 덮고 있었음) */
+#controls .hourbox input[type=range] { width: 300px; }
+@media (max-width: 900px) { #controls .hourbox input[type=range] { width: 240px; } }
