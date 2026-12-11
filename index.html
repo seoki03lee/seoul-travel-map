@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[앱 이름] — 서울 여행 도시 분석</title>
+<!-- v5.6: v5.5 + 여행계획 '자료 기준 일정 초안'(규칙으로 자동 채우기). 인터넷 없이 실행. 라이브러리·경계는 lib·data 폴더(최종본 v6에서 HTML 안으로 합침). -->
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="data/seoul_dong.js"></script>
+<script src="v3_load.js"></script>
+<script src="v55_app.js"></script>
+<script src="v56_trip.js"></script>
+<script src="v5_report.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f4f1; color: #222; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; line-height: 1.6; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 60px; }
+  header h1 { font-size: 26px; margin: 0 0 6px; }
+  header .team { color: #666; font-size: 14px; margin: 0 0 10px; }
+  .lead { font-size: 17px; background: #fff; border-left: 5px solid #2f6f8f; padding: 12px 16px; margin: 0; }
+  section { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 18px 22px; margin-top: 18px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h2 .no { display: inline-block; background: #2f6f8f; color: #fff; border-radius: 6px; padding: 0 9px; margin-right: 8px; font-size: 15px; }
+  h3 { font-size: 16px; margin: 20px 0 8px; }
+  p { margin: 6px 0; }
+  .question { background: #f7f3e8; border-left: 4px solid #c9a227; padding: 10px 14px; margin: 8px 0 12px; }
+  ol, ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 2px 0; }
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .steps li { counter-increment: s; background: #eef4f7; border: 1px solid #cfe0e8; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .steps li::before { content: counter(s) ". "; font-weight: bold; color: #2f6f8f; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  thead th { background: #f0f0ec; }
+  tbody th { background: #fafaf7; white-space: nowrap; font-weight: normal; color: #555; }
+  .url { overflow-wrap: anywhere; font-size: 13px; }
+  .todo { color: #b06000; font-weight: bold; }
+  .note { font-size: 13px; color: #555; }
+  .warn { background: #fdf3e7; border: 1px solid #efcf9f; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  footer { font-size: 12px; color: #777; margin-top: 24px; }
+  h4 { font-size: 14px; margin: 14px 0 6px; }
+  h4 small, .hint { font-weight: normal; font-size: 13px; color: #666; }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .card { border: 1px solid #e2e2dc; border-radius: 8px; padding: 12px 16px; background: #fcfcfa; min-width: 0; }
+  .card h3 { margin-top: 0; }
+  .fileline progress { width: 220px; vertical-align: middle; }
+  .msg { padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .msg.ok { background: #eaf5ea; border: 1px solid #b7d8b7; }
+  .msg.err { background: #fdecea; border: 1px solid #f1b0aa; color: #8a1c13; }
+  dl.meta { display: grid; grid-template-columns: 130px 1fr; gap: 3px 12px; margin: 8px 0; font-size: 14px; }
+  dl.meta dt { color: #666; } dl.meta dd { margin: 0; overflow-wrap: anywhere; }
+  .warn-t { color: #b06000; }
+  ul.cols { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  ul.cols li { border-radius: 12px; padding: 1px 10px; border: 1px solid; }
+  ul.cols li.ok { background: #eaf5ea; border-color: #b7d8b7; } ul.cols li.ok::before { content: "✓ "; }
+  ul.cols li.no { background: #fdecea; border-color: #f1b0aa; color: #8a1c13; } ul.cols li.no::before { content: "✗ "; }
+  ul.cols li.opt { background: #f3f3f3; border-color: #ddd; color: #777; } ul.cols li.opt.miss { text-decoration: line-through; }
+  .preview { max-height: 360px; overflow: auto; border: 1px solid #ddd; border-radius: 6px; }
+  .preview table { margin: 0; font-size: 12px; } .preview th, .preview td { white-space: nowrap; border-width: 0 0 1px 0; }
+  .preview thead th { position: sticky; top: 0; } th.role { background: #fff3c4 !important; }
+  .num { text-align: right; } .dim { color: #999; } .good { color: #1f7a1f; font-weight: bold; } .bad { color: #a32020; font-weight: bold; }
+  @media (max-width: 600px) { dl.meta { grid-template-columns: 1fr; } }
+  main.wide { max-width: 1280px; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: #f7f7f3; border: 1px solid #e2e2dc; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  #controls select { font: inherit; padding: 2px 4px; max-width: 230px; }
+  #controls input[type=range] { width: 150px; vertical-align: middle; }
+  .seg label { margin-left: 6px; }
+  .dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+  #map { height: 620px; border: 1px solid #ccc; border-radius: 8px; background: #f2f1ec; }
+  #legend { font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  #legend i { display: inline-block; width: 14px; height: 12px; border: 1px solid #999; vertical-align: middle; margin-right: 3px; }
+  #legend .brk { flex-basis: 100%; height: 0; }
+  #legend i.dot { width: 8px; height: 8px; border-radius: 50%; background: #222; border-color: #fff; }
+  .panel { min-width: 0; }
+  .panel > div { border: 1px solid #e2e2dc; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; background: #fff; }
+  .panel h4 { margin: 4px 0 4px; }
+  svg.chart { width: 100%; height: auto; font-family: inherit; }
+  svg.chart .lb { font-size: 12px; fill: #333; } svg.chart .vl { font-size: 11px; fill: #333; }
+  svg.chart .tk { font-size: 10px; fill: #888; } svg.chart .ax { font-size: 11px; fill: #555; }
+  svg.chart .grid { stroke: #e5e5e5; }
+  .src { font-size: 11px; color: #777; margin: 2px 0; }
+  .tbl { max-height: 300px; overflow: auto; } .tbl table { font-size: 12px; }
+  .msg.info { background: #eef3f8; border: 1px solid #c3d3e3; }
+  .panel .sub { font-size: 12px; color: #666; margin: 0 0 4px; }
+  svg.chart .hit { cursor: pointer; } svg.chart .hit:hover rect[fill="transparent"] { fill: #f3f0e6; }
+  svg.chart .cut { stroke: #b03a2e; stroke-dasharray: 4 3; stroke-width: 1; } svg.chart .pt { font-size: 11px; fill: #7a2318; }
+  a.go { color: #7a2318; }
+  #explain ol.three { padding-left: 0; list-style: none; margin: 6px 0; } #explain li { margin: 0 0 8px; line-height: 1.55; }
+  #explain .tag { display: inline-block; font-size: 11px; background: #333; color: #fff; border-radius: 3px; padding: 0 6px; margin-right: 4px; }
+  #explain .use { border-top: 1px dashed #ccc; padding-top: 6px; margin: 4px 0; line-height: 1.55; } #explain .use .tag { background: #2f6f8f; }
+  .maplibregl-popup-content { font-family: inherit; font-size: 13px; }
+  @media (max-width: 900px) { .dash { grid-template-columns: 1fr; } #map { height: 460px; } }
+  @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  /* 여행계획표 */
+  .tripset { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 4px 0; }
+  .tripset input { font: inherit; width: 70px; } .tripset input[type=time] { width: 100px; }
+  .tripbtn button, .triptab button, .add-trip { font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; }
+  .add-trip { margin-top: 6px; background: #1a6e3a; color: #fff; border: 0; border-radius: 4px; padding: 4px 10px; }
+  .triptab { font-size: 12px; } .triptab td { vertical-align: top; } .nowrap { white-space: nowrap; }
+  .stop { width: 22px; height: 22px; border-radius: 50%; background: #1a6e3a; color: #fff; font: bold 12px/22px sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0,0,0,.5); }
+  /* 해석·PDF */
+  #interp label { display: block; font-weight: bold; margin: 10px 0 2px; }
+  #interp textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; min-height: 58px; }
+  #r-print { font: inherit; font-size: 16px; padding: 8px 18px; background: #2f6f8f; color: #fff; border: 0; border-radius: 6px; cursor: pointer; margin-top: 12px; }
+  #report { display: none; }
+  #report .rt { font-size: 11px; margin: 4px 0 8px; } #report .mapimg { width: 100%; border: 1px solid #ccc; }
+  #report .legend { font-size: 11px; display: flex; flex-wrap: wrap; gap: 2px 10px; } #report .legend i { display: inline-block; width: 12px; height: 10px; border: 1px solid #999; margin-right: 3px; }
+  #report .legend .brk { flex-basis: 100%; height: 0; }
+  #report .tag { display: inline-block; font-size: 11px; background: #333; color: #fff; border-radius: 3px; padding: 0 6px; margin-right: 4px; }
+  #report ol.three { list-style: none; padding-left: 0; } #report .cond { background: #f7f7f3; border: 1px solid #ddd; padding: 6px 10px; }
+  #report svg.chart { max-width: 560px; display: block; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    main { max-width: none; padding: 0; }
+    main > *:not(#report) { display: none !important; }
+    #report { display: block; font-size: 12px; }
+    #report h1 { font-size: 20px; } #report h2 { font-size: 15px; border-bottom: 1px solid #999; margin: 14px 0 6px; break-after: avoid; }
+    #report tr, #report img, #report svg, #report .cond, #report li, #report p { break-inside: avoid; }
+    #report h4 { break-after: avoid; }
+    #report table { font-size: 10.5px; } #report th { white-space: nowrap; }
+    #report svg.chart { max-width: 150mm; } #report .mapimg { max-height: 120mm; width: auto; max-width: 100%; }
+    #report .url { word-break: break-all; }
+  }
+  /* ===== v5.5 쉬운 보기 ===== */
+  #stepnav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 0; padding: 8px 0; background: #f4f4f1; }
+  #stepnav button { font: inherit; font-size: 16px; padding: 10px 6px; border: 2px solid #cfdfe7; background: #fff; border-radius: 10px; cursor: pointer; color: #335; }
+  #stepnav button.on { background: #2f6f8f; border-color: #2f6f8f; color: #fff; }
+  #nav-trip { display: inline-block; min-width: 20px; border-radius: 10px; background: #1a6e3a; color: #fff; font-size: 12px; padding: 0 6px; }
+  #nav-trip:empty { display: none; }
+  .step { display: none; } .step.on { display: block; }
+  details.more { margin-top: 18px; } details.more > summary { cursor: pointer; color: #2f6f8f; font-weight: bold; padding: 8px 0; }
+  details.more.big > summary { font-size: 16px; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 12px 18px; }
+  .next { text-align: right; } .next button, .bigbtn { font: inherit; font-size: 17px; padding: 10px 22px; background: #2f6f8f; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+  #load-status { font-size: 16px; margin: 0 0 10px; }
+  #load-status .ok { color: #1f7a1f; font-weight: bold; }
+  /* 조작: 어디? 무엇? 언제? */
+  #explore { padding-top: 12px; }
+  #controls { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; background: #f7f7f3; padding: 12px 16px; font-size: 15px; }
+  #controls .q { font-weight: bold; font-size: 16px; color: #2f6f8f; white-space: nowrap; }
+  #controls select { font: inherit; font-size: 15px; padding: 3px 6px; }
+  .catbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .catbtns button, .wkbtns button { font: inherit; font-size: 15px; padding: 5px 12px; border: 2px solid #ddd; background: #fff; border-radius: 20px; cursor: pointer; }
+  .catbtns button.on { border-color: #c0612b; background: #fdf0e8; font-weight: bold; }
+  .wkbtns button.on { border-color: #2f6f8f; background: #e8f1f5; font-weight: bold; }
+  .when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .hourbox { display: inline-flex; flex-direction: column; } .hourbox input { width: 300px; }
+  .hourticks { display: flex; justify-content: space-between; width: 300px; font-size: 11px; color: #888; }
+  #c-hour-t { font-size: 17px; color: #2f6f8f; min-width: 120px; display: inline-block; }
+  #controls details { font-size: 13px; } #controls details summary { cursor: pointer; color: #666; }
+  /* 지도 */
+  .mapwrap { position: relative; }
+  .maptools { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; }
+  .maptools button { font: inherit; font-size: 14px; padding: 5px 12px; border: 1px solid #999; background: #fff; cursor: pointer; }
+  .maptools button:first-child { border-radius: 6px 0 0 6px; } .maptools button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .maptools button.on { background: #333; color: #fff; border-color: #333; }
+  .dlabel { font-size: 12.5px; font-weight: bold; color: #111; background: rgba(255,255,255,.78); border-radius: 4px; padding: 0 4px; pointer-events: none; white-space: nowrap; z-index: 2; }
+  .glabel { font-size: 13px; font-weight: bold; color: #111; background: rgba(255,255,255,.75); border-radius: 4px; padding: 0 4px; pointer-events: none; white-space: nowrap; z-index: 2; }
+  /* 질문 카드 */
+  .qtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .qtabs button { font: inherit; font-size: 14px; line-height: 1.35; padding: 8px 6px; border: 2px solid #ddd; border-radius: 10px; background: #fff; cursor: pointer; }
+  .qtabs button.on { border-color: #333; background: #333; color: #fff; }
+  .qcard { display: none; } .qcard.on { display: block; }
+  .panel .qcard h4 { font-size: 17px; line-height: 1.45; }
+  .plain { color: #2f6f8f; font-weight: bold; }
+  #trip-mini { font-size: 15px; } #trip-mini button { font: inherit; font-size: 14px; padding: 4px 12px; cursor: pointer; }
+  #trip-auto { background: #f5f8f2; border: 1px solid #cfe0c4; border-radius: 10px; padding: 6px 16px 4px; margin-bottom: 14px; }
+  .autoset { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; } .autoset input { font: inherit; width: 56px; }
+  .triptab tr:has(+ tr.whyrow) td { border-bottom: none; } .triptab tr.whyrow td { border-top: none; padding-top: 0; } .triptab td.why { font-size: 12.5px; color: #335; }
+  .plancols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .plancols { grid-template-columns: 1fr; } #controls { grid-template-columns: 1fr; } .hourbox input, .hourticks { width: 240px; } }
+</style>
+</head>
+<body>
+<main class="wide">
+
+<header>
+  <h1><span class="todo">[앱 이름]</span> — 서울 여행 도시 분석</h1>
+  <p class="team"><span class="todo">[팀명]</span> · AI와 SW 기초 팀 프로젝트 · v5.6 (2026-12-08)</p>
+  <p class="lead">서울을 여행하려는 사람이 <b>여행 분류와 시간대</b>를 고르면, 행정동별 <b>인구 밀집도와 시설 수</b>를
+    지도·그래프로 비교하고, 고른 장소로 <b>여행계획표</b>를 만들 수 있는 앱입니다.</p>
+</header>
+<nav id="stepnav">
+  <button type="button" data-step="1"><b>①</b> 자료 넣기</button>
+  <button type="button" data-step="2"><b>②</b> 둘러보기</button>
+  <button type="button" data-step="3"><b>③</b> 여행계획 <span id="nav-trip"></span></button>
+  <button type="button" data-step="4"><b>④</b> 보고서 저장</button>
+</nav>
+<div class="step" id="step1">
+<!-- ① 소개 -->
+<section id="intro">
+  <h2>이 앱으로 알아보는 것</h2>
+  <p class="question"><b>중심 질문</b> — 2026년 서울 행정동별 <b>인구 밀집도</b>(생활인구 2026년 7월 기준)와
+    <b>선택한 여행 분류의 시설 수</b>(상가 2026년 9월 기준 등)는 어떻게 다르고, 둘은 같은 곳에 몰려 있는가?</p>
+  <h3>세부 질문</h3>
+  <ol>
+    <li><b>인구 밀집</b> — 선택한 시간대에 어느 행정동이 가장 붐비는가?</li>
+    <li><b>시설 분포</b> — 선택한 여행 분류의 시설은 어느 행정동에 많은가?</li>
+    <li><b>비교</b> — 사람이 몰리는 동과 시설이 몰린 동은 같은가?</li>
+  </ol>
+  <h3>예상 사용자와 쓰임</h3>
+  <p>서울 여행을 계획하는 사람. 가고 싶은 장소를 지도에서 골라 담으면, 방문 순서와 구간 거리, 도착 시간대에 그 동이 얼마나 붐비는지를
+    여행계획표로 정리해 PDF로 저장할 수 있습니다.</p>
+</section>
+<!-- ③ 자료 넣기 · 구조 확인 (v2) -->
+<section id="load">
+  <h2>① 자료 넣기</h2>
+  <div id="load-status"></div>
+  <p>아래 4칸에 자료 파일을 내려받은 그대로 넣어 주세요 (어떤 파일인지는 아래 '자세히 보기'의 출처표). 파일은 이 컴퓨터 안에서만 읽고, 어디로도 보내지 않습니다.
+    상가 파일(약 300MB)은 몇 초 걸릴 수 있습니다.</p>
+  <div class="cards" id="slots"></div>
+  <h3>넣은 자료 요약</h3>
+  <div id="load-summary" class="tablewrap"></div>
+</section>
+<details class="more big"><summary>자세히 보기 — 자료 출처와 계산 방법</summary>
+<!-- ② 자료와 출처 -->
+<section id="sources">
+  <h2>사용하는 자료와 출처</h2>
+  <p>모두 공식 기관이 공개한 실제 파일입니다. 내려받은 파일을 <b>고치지 않고 그대로</b> 넣습니다
+    (행정동 경계만 서울 부분을 잘라 앱 안에 넣어 두었습니다).</p>
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th>구분</th><th>자료명 · 제공기관</th><th>기준 시점</th><th>내려받은 날짜</th><th>이용 조건</th><th>앱에서 쓰는 방법</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>시설 (상가)</th>
+        <td>소상공인시장진흥공단_상가(상권)정보 (서울) · 소상공인시장진흥공단<br>
+          <span class="url">https://www.data.go.kr/data/15083033/fileData.do</span></td>
+        <td>2026-09-30</td><td>2026-12-08</td>
+        <td><span class="todo">[자료 페이지에서 확인 후 기입]</span></td>
+        <td>파일 넣기 (CSV)</td>
+      </tr>
+      <tr>
+        <th>인구</th>
+        <td>행정동 단위 서울 생활인구(내국인) · 서울특별시, KT<br>
+          <span class="url">https://data.seoul.go.kr/dataList/OA-14991/S/1/datasetView.do</span></td>
+        <td>2026-07-01 ~ 07-31</td><td>2026-12-08</td>
+        <td>분석 결과의 이용 허용(출처 표시 필수), 원본 유상 재배포·개인 식별 금지.<br>
+          출처: 서울특별시·KT, 서울시 통신데이터</td>
+        <td>파일 넣기 (zip을 푼 CSV)</td>
+      </tr>
+      <tr>
+        <th>박물관·미술관</th>
+        <td>전국박물관미술관정보표준데이터 · 문화체육관광부 소관, 각 지방자치단체 제공<br>
+          <span class="url">https://www.data.go.kr/data/15017323/standard.do</span></td>
+        <td>파일 2026-12-08<br><span class="note">(행마다 기준일 다름: 2018-05-15 ~ 2026-11-25)</span></td>
+        <td>2026-12-08</td>
+        <td><span class="todo">[자료 페이지에서 확인 후 기입]</span></td>
+        <td>파일 넣기 (XLS 또는 CSV)</td>
+      </tr>
+      <tr>
+        <th>대형점포·시장</th>
+        <td>서울시 대규모점포 인허가 정보 · 서울특별시 (민생노동국 소상공인정책과)<br>
+          <span class="url">https://data.seoul.go.kr/dataList/OA-16096/S/1/datasetView.do</span></td>
+        <td>내려받은 날의 인허가 현황<br><span class="note">(매일 갱신, 3일 전 자료)</span></td>
+        <td>2026-12-08</td>
+        <td>이용허락범위 제한 없음</td>
+        <td>파일 넣기 (CSV)</td>
+      </tr>
+      <tr>
+        <th>지도 (행정동 경계)</th>
+        <td>대한민국 행정동 경계(admdongkor) ver20261001 · vuski, 원자료 통계청 통계지리정보서비스(SGIS)<br>
+          <span class="url">https://github.com/vuski/admdongkor</span></td>
+        <td>2026-10-01</td><td>2026-12-08</td>
+        <td>SGIS 경계: 공공누리 제1유형(출처 표시). 저장소 가공분: CC BY 4.0</td>
+        <td>서울 427개 동만 잘라 앱 안에 포함</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="warn">자료마다 기준 시점이 다릅니다 (인구 2026년 7월, 상가 9월, 경계 10월). 이 차이 때문에 생기는 한계는 아래 '이 자료로 말할 수 없는 것'에 적었습니다.</p>
+  <p class="note">쓰지 않은 자료: 서울시 관광 명소(서울관광재단) — 주소만 있고 좌표가 없어 인터넷 없이 지도에 표시할 수 없습니다.</p>
+</section>
+<!-- ④ 분석 안내 -->
+<section id="guide">
+  <h2>무엇을 어떻게 계산하나요?</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th></th><th>분석 1 · 인구 밀집</th><th>분석 2 · 시설 분포</th><th>분석 3 · 비교</th></tr></thead>
+    <tbody>
+      <tr><th>답할 질문</th><td>선택한 시간대에 어느 동이 가장 붐비는가?</td><td>선택한 여행 분류의 시설은 어느 동에 많은가?</td><td>사람이 몰리는 동과 시설이 몰린 동은 같은가?</td></tr>
+      <tr><th>쓰는 열</th>
+        <td>생활인구: 기준일ID, 시간대구분, 행정동코드, 총생활인구수<br>경계: 동 면적</td>
+        <td>상가: 상가업소번호, 행정동코드, 상권업종 대·중·소분류명, 위도, 경도<br>
+            박물관: 시설명, 위도, 경도<br>
+            대형점포: 사업장명, 영업상태명, 점포구분명, 업태구분명, 좌표정보(X·Y)</td>
+        <td>분석 1·2의 결과</td></tr>
+      <tr><th>고르는 조건</th><td>시간대(0~23시), 평일/주말</td><td>구, 여행 분류 → 세부 업종</td><td>구, 여행 분류, 시간대</td></tr>
+      <tr><th>계산</th>
+        <td>밀집도 = 고른 날들의 평균 생활인구 ÷ 동 면적</td>
+        <td>시설 수 = 조건에 맞는 행의 수 (자료별로 따로 셈)</td>
+        <td>두 값의 순위 비교. 큰 값이 1위, 같은 값은 같은 순위. <b>상위</b> = 비교한 동 수의 4분의 1(올림) 이내 (예: 종로구 17개 동 → 5위 이내)</td></tr>
+      <tr><th>단위</th><td>명/km²</td><td>곳</td><td>순위(위)</td></tr>
+      <tr><th>보여주는 방법</th><td>색칠 지도·3D 높이, 상위 10개 동 막대·표</td><td>점 지도, 동별 막대·표</td><td>산점도, 둘 다 상위인 동 목록</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>여행 분류 — 어떤 시설을 넣고 뺐나요?</h3>
+  <p>여행자가 주로 이용하는 시설만 남기는 것은 <b>우리 팀이 정한 기준</b>입니다. 같은 계산을 누구나 따라 할 수 있도록 넣고 뺀 업종을 모두 적습니다.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>여행 분류</th><th>자료</th><th>넣는 것</th><th>빼는 것</th></tr></thead>
+    <tbody>
+      <tr><th>먹기</th><td>상가</td><td>대분류 "음식" 전부</td><td>구내식당, 무도 유흥 주점, 일반 유흥 주점</td></tr>
+      <tr><th>쇼핑</th><td>상가</td>
+        <td>섬유·의복·신발 소매, 시계·귀금속 소매, 장식품 소매(기념품점·예술품), 화장품, 서점, 음반/비디오물, 장난감, 편의점</td>
+        <td>침구류/커튼, 실/섬유제품, 가발, 그 밖의 소매(약국·슈퍼마켓·정육점·철물 등)</td></tr>
+      <tr><th>숙박</th><td>상가</td><td>호텔/리조트, 여관/모텔, 그 외 기타 숙박업</td><td>기숙사/고시원, 캠핑/글램핑, 펜션(무엇인지 불분명)</td></tr>
+      <tr><th>놀거리</th><td>상가</td><td>노래방, 전자 게임장, 기타 오락장, 기타 오락관련 서비스업, 수상/해양 레저업</td>
+        <td>PC방, 복권, 바둑/장기, 낚시터, 비디오방, 헬스장 등 스포츠 시설, 독서실/스터디 카페</td></tr>
+      <tr><th>박물관·미술관</th><td>박물관</td><td>서울에 있는 곳 전부</td><td>같은 곳이 두 번 나오면 하나만</td></tr>
+      <tr><th>대형점포·시장</th><td>대규모점포</td><td>영업 중인 "대규모점포" (백화점, 대형마트, 쇼핑센터, 복합쇼핑몰, 시장 등)</td>
+        <td>폐업·휴업, 준대규모점포(SSM), 좌표 없는 행.<br>이름("(주)"·괄호 제외)과 좌표가 같으면 한 곳으로 셈</td></tr>
+      <tr><th>전부 제외</th><td>상가</td><td>—</td><td>교육, 보건의료, 부동산, 수리·개인, 과학·기술, 시설관리·임대</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>계산 규칙</h3>
+  <div class="cols2">
+    <ul>
+      <li><b>빈 값</b>은 0으로 바꾸지 않고 빼며, 뺀 행의 수를 함께 보여줍니다.</li>
+      <li><b>중복</b>은 확인된 경우만 하나로 셉니다 (상가는 같은 상가업소번호).</li>
+      <li>자료에 기록이 없는 동은 0이 아니라 <b>"자료 없음"</b>으로 표시합니다.</li>
+      <li>행정동은 이름이 아니라 <b>행정동 코드</b>로 잇습니다 (예: "종로1.2.3.4가동"과 "종로1·2·3·4가동"은 같은 동).</li>
+    </ul>
+    <ul>
+      <li>박물관·대형점포는 좌표가 들어가는 행정동 경계로 동을 정합니다.</li>
+      <li>대형점포 좌표(중부원점 TM)는 위도·경도로 바꿔서 씁니다.</li>
+      <li>생활인구는 고른 날들(평일 또는 주말)의 평균을 쓰고, 쓴 날짜 범위를 함께 표시합니다.</li>
+      <li>숫자 단위: 밀집도 명/km², 시설 곳, 거리 km(소수 1자리).</li>
+    </ul>
+  </div>
+</section>
+</details>
+<p class="next"><button type="button" class="go-step" data-step="2">② 둘러보기로 →</button></p>
+</div>
+<div class="step" id="step2">
+<section id="explore">
+  <div id="controls"></div>
+  <div class="dash">
+    <div class="mapcol">
+      <div class="mapwrap"><div id="map"></div>
+        <div class="maptools" id="maptools"><button type="button" data-vw="2d">2D 지도</button><button type="button" data-vw="3d">3D 지도</button></div></div>
+      <div id="legend"></div>
+      <p class="note">동이나 시설을 누르면 숫자가 나옵니다. 시설 창의 <b>[＋ 여행계획에 담기]</b>로 ③ 여행계획에 모읍니다.
+        3D에서는 마우스 오른쪽 버튼을 누른 채 끌면 돌아갑니다. 지도는 인터넷 없이 행정동 경계만 그립니다.</p>
+    </div>
+    <div class="panel">
+      <div class="qtabs" id="qtabs"></div>
+      <div id="a1" class="qcard"></div>
+      <div id="a2" class="qcard"></div>
+      <div id="a3" class="qcard"></div>
+      <div id="explain"></div>
+      <div id="trip-mini"></div>
+    </div>
+  </div>
+  <details class="more"><summary>계산에서 뺀 행 보기</summary><div id="excluded"></div></details>
+</section>
+</div>
+<div class="step" id="step3">
+<section id="plan">
+  <h2>③ 여행계획 — 담은 장소로 일정 만들기</h2>
+  <div id="trip-auto"></div>
+  <div class="plancols">
+    <div id="trip"></div>
+    <div id="trip-route"></div>
+  </div>
+</section>
+</div>
+<div class="step" id="step4">
+<!-- ⑥ 해석과 PDF 저장 (v5) -->
+<section id="interp">
+  <h2>④ 우리의 해석 쓰고 PDF로 저장</h2>
+  <p>② 둘러보기의 '결과 설명'은 앱이 숫자로 만든 문장입니다. 아래에는 <b>우리 팀의 말로</b> 해석을 씁니다. 수치를 넣고, 단정하지 않습니다.</p>
+  <label for="r-fact">① 확인한 사실 — 어떤 조건과 계산으로 어떤 수치가 나왔나</label>
+  <textarea id="r-fact" placeholder="예: 종로구 평일 14시 인구 밀집도는 이화동이 73,833명/km²로 가장 높았다."></textarea>
+  <label for="r-ans">② 질문에 대한 답 — 사람이 몰리는 곳과 시설이 몰린 곳은 같은가 (수치 포함)</label>
+  <textarea id="r-ans"></textarea>
+  <label for="r-lim">③ 해석의 범위 — 이 결과로 말할 수 없는 것</label>
+  <textarea id="r-lim"></textarea>
+  <label for="r-use">④ 인사이트·활용 방안 — 여행 계획에 어떻게 쓸 수 있나</label>
+  <textarea id="r-use"></textarea>
+  <button type="button" id="r-print">PDF로 저장 (인쇄 창 열기)</button>
+  <div id="r-msg"></div>
+  <p class="note">인쇄 창에서 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르고 저장합니다. 파일 이름은 <b>팀명_결과_날짜</b>로 뜹니다.
+    PDF에는 지금 고른 조건 그대로의 질문·출처·조건·지도·그래프·표·설명 문장·해석·여행계획표·한계가 들어갑니다.
+    색이 빠지면 인쇄 창의 '배경 그래픽'을 켜세요. 발표에 쓸 PDF는 시연과 같은 조건(종로구)으로 저장합니다.</p>
+</section>
+<!-- ⑦ 해석의 범위 -->
+<section id="limits">
+  <h2>이 자료로 말할 수 없는 것</h2>
+  <ul>
+    <li>시설이 많다고 "좋은 동네"나 "가기 편한 곳"이라고 할 수 없습니다. 등록된 기록의 수일 뿐 규모·영업 여부·품질은 알 수 없습니다.</li>
+    <li>생활인구는 통신 자료로 만든 <b>추정값</b>이고 <b>내국인만</b> 셉니다. 외국인 관광객은 들어 있지 않습니다.</li>
+    <li>사람과 시설이 같은 동에 몰려 있어도, 그 <b>원인</b>은 이 자료로 알 수 없습니다.</li>
+    <li>2026년 7월 이후 행정동이 바뀐 12개 동(강북구 번1·2·3동, 수유1·2·3동, 동대문구 신설동·용두동, 강동구 상일제1·2동,
+      강남구 개포3동, 구로구 항동)은 인구 자료가 없어 "인구 자료 없음"으로 표시합니다.</li>
+    <li>여행계획표의 거리는 <b>직선거리</b>이며 실제 이동 시간이 아닙니다. 영업시간·가격·평점은 자료에 없습니다.</li>
+  </ul>
+</section>
+</div>
+<!-- 인쇄 전용 보고서 (PDF 저장 버튼을 누르면 채워짐) -->
+<div id="report"></div>
+<footer>
+  이 앱은 인터넷 연결이나 설치 없이 이 파일 하나로 실행됩니다. 글꼴은 컴퓨터에 설치된 기본 글꼴(맑은 고딕)을 씁니다.
+  외부 라이브러리: SheetJS Community Edition 0.18.5 (엑셀 파일 읽기, Apache License 2.0, https://sheetjs.com) · MapLibre GL JS 4.7.1 (지도, BSD 3-Clause License, https://maplibre.org).<br>
+  행정동 면적은 경계 좌표로 계산했습니다 (구면 근사, 지구 반지름 6,378,137m). 대형점포 좌표는 중부원점 TM(EPSG:5174)을 위경도로 바꿔 씁니다.<br>
+  공공데이터의 분석·해석과 이 앱의 제작은 <span class="todo">[팀명]</span>이 했으며, 앱 제작에 생성형 AI(Claude)를 활용했습니다.
+</footer>
+
+</main>
+</body>
+</html>
