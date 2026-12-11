@@ -281,6 +281,7 @@
     if (tab === "dex") renderDex();
     return true;
   }
+  window.FXPLAY = { collect: (di) => collect(di) }; // v10 버스에서 지나간 동을 도감에 넣을 때 씀
   function ranks() {
     const key = CATS.map((c) => (DATA[c.src] ? c.src + (DATA[c.src].di?.length || 0) : "-")).join("|");
     if (rankCache.key === key) return rankCache.m;

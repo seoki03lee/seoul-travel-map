@@ -1,0 +1,28 @@
+/* ===== v10: 3D 지도 버스 몰기 ===== */
+#fx-busbtn { position: absolute; left: 10px; top: 48px; z-index: 5; font: inherit; font-weight: 800; font-size: 14px; padding: 6px 14px; border: 0; border-radius: 999px;
+  color: #fff; background: linear-gradient(120deg, #3aa14a, #1d6f2c); box-shadow: 0 4px 12px rgba(29,111,44,.35); cursor: pointer; transition: transform .15s; }
+#fx-busbtn:hover { transform: translateY(-2px); }
+.fx-driving #fx-busbtn { background: linear-gradient(120deg, #e8743b, #c4561f); }
+.fx-busmk { filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+.fx-busmk svg { display: block; }
+.fx-honk { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-size: 13px; font-weight: 800; color: #fff; background: #e8743b; border-radius: 999px;
+  padding: 0 8px; white-space: nowrap; opacity: 0; pointer-events: none; }
+.fx-honk.on { animation: fxHonk .8s ease; }
+@keyframes fxHonk { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -4px) scale(1.2); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+.fx-bushud { display: none; position: absolute; right: 10px; top: 78px; z-index: 6; max-width: min(360px, calc(100% - 20px)); padding: 10px 14px; border-radius: 16px;
+  background: rgba(36,54,74,.9); color: #fff; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+.fx-driving .fx-bushud { display: block; animation: fxRise .35s both; }
+.fx-bushud .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; }
+.fx-bushud .spd { font-size: 26px; font-weight: 800; color: #f7c548; line-height: 1; } .fx-bushud .spd small { font-size: 11px; margin-left: 2px; color: #ffd9b8; }
+.fx-bushud .dim { color: #b9c6d3; }
+.fx-bushud .nav { margin-top: 4px; } .fx-bushud .arrow { display: inline-block; color: #f7c548; font-weight: 800; transition: transform .2s; }
+.fx-bushud .nav button { font: inherit; font-size: 12px; border: 0; border-radius: 999px; padding: 0 8px; cursor: pointer; }
+.fx-bushud .keys { margin-top: 6px; font-size: 11.5px; color: #d8e1ea; }
+.fx-bushud kbd { display: inline-block; min-width: 18px; text-align: center; font: inherit; font-weight: 800; font-size: 11px; padding: 0 4px; border-radius: 5px; background: #fff; color: var(--navy); box-shadow: 0 2px 0 #9fb0c1; margin: 0 1px; }
+.fx-busdong { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 6; pointer-events: none; opacity: 0;
+  font-size: 22px; font-weight: 800; color: var(--navy); background: rgba(255,255,255,.92); border-radius: 999px; padding: 4px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.2); white-space: nowrap; }
+.fx-busdong.on { animation: fxDongTag 1.8s ease forwards; }
+@keyframes fxDongTag { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.9); } 15%, 75% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+.fx-driving #map { box-shadow: 0 0 0 3px #3aa14a; }
+@media (prefers-reduced-motion: reduce) { .fx-busdong.on, .fx-honk.on, .fx-driving .fx-bushud { animation: none !important; } .fx-busdong.on { opacity: 1; } }
+@media print { #fx-busbtn, .fx-bushud, .fx-busdong, .fx-busmk { display: none !important; } }
