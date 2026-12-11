@@ -133,7 +133,7 @@ const TRIP = {
     const route = document.getElementById("trip-route");
     route.innerHTML = n ? `<h4>경로 그림</h4>${this.svg()}<p class="src">점선은 방문 순서대로 이은 직선입니다 (실제 길 아님).</p>` : "";
     if (!n) {
-      box.innerHTML = `<p class="msg info">아직 담은 장소가 없습니다. <b>② 둘러보기</b>에서 구를 고르고, 지도에서 시설(점, 3D에서는 박스)을 누른 뒤 <b>[＋ 여행계획에 담기]</b>를 누르세요.</p>
+      box.innerHTML = `<p class="msg info">아직 담은 장소가 없습니다. <b>② 둘러보기</b>에서 구를 고르고, 지도에서 시설 점을 누른 뒤 <b>[＋ 여행계획에 담기]</b>를 누르세요.</p>
         <p><button type="button" class="go-step" data-step="2">② 둘러보기로 가기</button> 또는 위의 <b>[초안 만들기]</b></p>${this.msg ? `<p class="note">${escH(this.msg)}</p>` : ""}`;
       return;
     }

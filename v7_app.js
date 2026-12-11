@@ -506,7 +506,20 @@ function buildControls() {
 }
 
 // =====================================================================
-// 6. 2D 지도 (MapLibre GL, 배경 지도 없이 행정동 경계만 — 인터넷 없이 동작)
+// 6. 2D 지도 (MapLibre GL, 인터넷 없이 동작)
+//    v7: 배경 = data/seoul_base.js (OpenStreetMap에서 서울만 잘라 간략화한 길·한강·공원·철도, 계획표 7장 v7 '② 중간')
+// =====================================================================
+// 배경 자료 풀기: 좌표는 1e-5도 정수 차이값 → 위경도. 묶음 키(분류)는 속성 c로 붙임
+const BASE = (() => {
+  const B = window.BASEMAP; if (!B) return null;
+  const dec = (a) => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
+  const fc = (lay, poly) => ({ type: "FeatureCollection", features: Object.entries(B[lay] || {}).flatMap(([c, list]) => list.map((g) => ({ type: "Feature", properties: { c },
+    geometry: poly ? { type: "MultiPolygon", coordinates: g.map((pl) => pl.map(dec)) } : { type: "LineString", coordinates: dec(g) } }))) });
+  return { road: fc("road"), rail: fc("rail"), ww: fc("ww"), water: fc("water", true), green: fc("green", true) };
+})();
+// 철도 노선 색 (서울 지하철 노선도 색) — 키 = '노선|지하(1)'
+const RAIL_COL = { 1: "#0052A4", 2: "#00A84D", 3: "#EF7C1C", 4: "#00A5DE", 5: "#996CAC", 6: "#CD7C2F", 7: "#747F00", 8: "#E6186C", 9: "#BDB092",
+  신분당: "#D4003B", 경의: "#77C4A3", 중앙: "#77C4A3", 경춘: "#0C8E72", 수인: "#FABE00", 분당: "#FABE00", 공항: "#0090D2", 인천국제공항: "#0090D2", 우이신설: "#B0CE18", 신림: "#6789CA", 서해: "#8FC31F" };
 // =====================================================================
 const MAP = {
   map: null, ready: false, last: [null, null],
@@ -515,35 +528,49 @@ const MAP = {
     if (typeof maplibregl === "undefined") { document.getElementById("map").innerHTML = `<p class="msg err">지도 도구(MapLibre)를 불러오지 못했습니다. lib 폴더가 함께 있는지 확인해 주세요.</p>`; return; }
     this.map = new maplibregl.Map({
       container: "map", attributionControl: false, preserveDrawingBuffer: true, bounds: [[126.76, 37.41], [127.19, 37.72]], fitBoundsOptions: { padding: 10 },
-      style: { version: 8, sources: { dong: { type: "geojson", data: DONG.fc }, pts: { type: "geojson", data: { type: "FeatureCollection", features: [] } }, route: { type: "geojson", data: { type: "FeatureCollection", features: [] } }, box: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+      style: { version: 8, sources: { ...(BASE ? Object.fromEntries(Object.entries(BASE).map(([k, v]) => ["b_" + k, { type: "geojson", data: v, tolerance: 0.3 }])) : {}), dong: { type: "geojson", data: DONG.fc }, pts: { type: "geojson", data: { type: "FeatureCollection", features: [] } }, route: { type: "geojson", data: { type: "FeatureCollection", features: [] } }, bld: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
         layers: [
           { id: "bg", type: "background", paint: { "background-color": "#f2f1ec" } },
-          { id: "fill", type: "fill", source: "dong", paint: { "fill-color": ["coalesce", ["get", "_c"], "#d9d9d9"], "fill-opacity": ["case", ["get", "_in"], 0.9, 0.3] } },
+          ...(BASE ? [{ id: "b_green", type: "fill", source: "b_green", paint: { "fill-color": "#cfe3bf" } }] : []),
+          { id: "fill", type: "fill", source: "dong", paint: { "fill-color": ["coalesce", ["get", "_c"], "#d9d9d9"], "fill-opacity": ["case", ["get", "_in"], BASE ? 0.8 : 0.9, 0.3] } },
+          // 배경: 물은 동 색 위에(강·하천이 보이게), 길은 흰 선, 철도는 노선 색. 작은 길은 확대해야 나타남
+          ...(BASE ? [
+            { id: "b_water", type: "fill", source: "b_water", paint: { "fill-color": "#a7c8e3", "fill-opacity": 0.9 } },
+            { id: "b_ww", type: "line", source: "b_ww", minzoom: 11, filter: ["==", ["get", "c"], "stream"], paint: { "line-color": "#8fb8dc", "line-width": 1 } },
+            { id: "b_road", type: "line", source: "b_road", layout: { "line-cap": "round", "line-join": "round" },
+              filter: ["step", ["zoom"], ["==", ["get", "c"], "m"], 10.5, ["in", ["get", "c"], ["literal", ["m", "p"]]], 12, ["in", ["get", "c"], ["literal", ["m", "p", "t"]]], 13.5, true],
+              paint: { "line-color": ["match", ["get", "c"], "m", "#fff6d6", "#ffffff"], "line-opacity": ["match", ["get", "c"], "r", 0.65, 0.85],
+                "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, ["match", ["get", "c"], "m", 1.6, "p", 1, 0.5], 14, ["match", ["get", "c"], "m", 4, "p", 3, "t", 2, 1.2], 17, ["match", ["get", "c"], "m", 12, "p", 9, "t", 6, 4]] } },
+            { id: "b_rail", type: "line", source: "b_rail", minzoom: 10.5,
+              paint: { "line-color": ["match", ["slice", ["get", "c"], 0, ["index-of", "|", ["get", "c"]]], ...Object.entries(RAIL_COL).flat(), "#8a8a8a"],
+                "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 3], "line-opacity": 0.85 } },
+          ] : []),
           { id: "line", type: "line", source: "dong", paint: { "line-color": "#777", "line-width": ["case", ["get", "_in"], 0.8, 0.3] } },
-          { id: "ext", type: "fill-extrusion", source: "dong", layout: { visibility: "none" },
-            paint: { "fill-extrusion-color": ["coalesce", ["get", "_c3"], "#d9d9d9"], "fill-extrusion-height": ["coalesce", ["get", "_h"], 0], "fill-extrusion-opacity": 0.88 } },
-          // 3D 시설 박스: 그 시설이 속한 동 블록의 지붕(_b) 위에 같은 높이로 세움
-          { id: "box", type: "fill-extrusion", source: "box", layout: { visibility: "none" },
-            paint: { "fill-extrusion-color": "#2b2b2b", "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "t"], "fill-extrusion-opacity": 1 } },
+          // v7 2D: 같은 건물을 바닥 윤곽으로 옅게 (확대해야 보임, 동 색이 비치게)
+          { id: "bld2", type: "fill", source: "bld", minzoom: 13,
+            paint: { "fill-color": "#ffffff", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14.5, 0.5], "fill-outline-color": "#8c8c8c" } },
+          // v7 3D: OpenStreetMap 건물 (고른 구만). 높이 근거가 없는 건물(10m 가정)은 더 옅게
+          { id: "bld", type: "fill-extrusion", source: "bld", layout: { visibility: "none" },
+            paint: { "fill-extrusion-color": ["match", ["get", "s"], 0, "#ebe8e2", "#d6d0c4"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 0.85 } },
           { id: "route", type: "line", source: "route", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#1a6e3a", "line-width": 3, "line-dasharray": [2, 1] } },
           { id: "pts", type: "circle", source: "pts", paint: { "circle-radius": 2.6, "circle-color": "#333", "circle-opacity": 0.55, "circle-stroke-color": "#fff", "circle-stroke-width": 0.5 } },
         ] },
     });
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "행정동 경계: 통계청 SGIS · vuski/admdongkor" }));
+    this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "행정동 경계: 통계청 SGIS · vuski/admdongkor" + (BASE ? " · 배경 지도: © OpenStreetMap 기여자 (ODbL)" : "") }));
     this.map.on("load", () => { this.ready = true; this.setView(); this.update(...this.last); this.fit(); });
-    ["fill", "ext"].forEach((l) => this.map.on("click", l, (e) => {
-      if (this.map.queryRenderedFeatures(e.point, { layers: UI.view === "3d" ? ["box"] : ["pts"] }).length) return;
+    this.map.on("click", "fill", (e) => {
+      if (this.map.queryRenderedFeatures(e.point, { layers: ["pts"] }).length) return;
       this.popup(e.features[0].properties, e.lngLat);
-    }));
-    ["pts", "box"].forEach((l) => this.map.on("click", l, (e) => {
+    });
+    this.map.on("click", "pts", (e) => {
       const p = e.features[0].properties;
       this.cur = { n: p.n, k: p.k, a: p.a, lon: +p.lon, lat: +p.lat, di: +p.di };
       if (this.pop) this.pop.remove();
       this.pop = new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${escH(p.n)}</b><br>${escH(p.k)}<br><span class="dim">${escH(p.a)}</span><br>` +
         `<button type="button" class="add-trip">＋ 여행계획에 담기</button>`).addTo(this.map);
-    }));
-    ["fill", "ext", "pts", "box"].forEach((l) => { this.map.on("mouseenter", l, () => (this.map.getCanvas().style.cursor = "pointer")); this.map.on("mouseleave", l, () => (this.map.getCanvas().style.cursor = "")); });
+    });
+    ["fill", "pts"].forEach((l) => { this.map.on("mouseenter", l, () => (this.map.getCanvas().style.cursor = "pointer")); this.map.on("mouseleave", l, () => (this.map.getCanvas().style.cursor = "")); });
   },
   popup(p, lngLat) {
     if (this.pop) this.pop.remove();
@@ -557,21 +584,31 @@ const MAP = {
     this.popup(f.properties, [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2]);
     document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "nearest" });
   },
-  // 2D ↔ 3D 전환: 3D는 높이 = 인구 밀집도, 색 = 고른 분류의 시설 수
-  H_PER: 0.01, // 1명/km² 당 높이(m) → 10,000명/km² = 100m
-  BOX_HALF: 10, BOX_H: 30, // 시설 박스: 한 변 20m, 높이 30m (모든 시설 같음 — 높이에 뜻 없음)
-  boxAt(lon, lat) {
-    const dx = this.BOX_HALF / (111320 * Math.cos(lat * RAD)), dy = this.BOX_HALF / 110540;
-    return [[[lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy]]];
-  },
+  // 2D ↔ 3D 전환 (v7, 계획표 6-2): 3D = 동 색·시설 점은 2D와 같고, 그 위에 고른 구의 OpenStreetMap 건물을 세움
   setView() {
     if (!this.ready) return;
     const is3 = UI.view === "3d";
-    this.map.setLayoutProperty("ext", "visibility", is3 ? "visible" : "none");
-    this.map.setLayoutProperty("fill", "visibility", is3 ? "none" : "visible");
-    this.map.setLayoutProperty("pts", "visibility", is3 ? "none" : "visible"); // 3D에서는 점 대신 박스
-    this.map.setLayoutProperty("box", "visibility", is3 ? "visible" : "none");
-    this.fit(is3 ? 50 : 0, is3 ? -20 : 0);
+    this.map.setLayoutProperty("bld", "visibility", is3 ? "visible" : "none");
+    this.map.setLayoutProperty("bld2", "visibility", is3 ? "none" : "visible");
+    this.loadBld();
+    this.fit(is3 ? 55 : 0, is3 ? -20 : 0);
+  },
+  // 건물 파일(data/bld/<구>.js)은 구를 고를 때 그 구 것만 <script>로 읽음 (인터넷 없이도 됨). 2D는 바닥 윤곽, 3D는 높이
+  bld: {}, bldGu: null, bldInfo: null,
+  loadBld() {
+    if (!this.ready) return;
+    const gu = UI.gu;
+    if (gu === this.bldGu) return;
+    this.bldGu = gu;
+    const show = () => { const B = this.bld[gu]; this.map.getSource("bld").setData(B ? B.fc : { type: "FeatureCollection", features: [] }); this.bldInfo = B || null; this.update(...this.last); };
+    if (!gu || this.bld[gu]) return show();
+    if (this.bld[gu] === null) return; // 읽는 중
+    this.bld[gu] = null;
+    const sc = document.createElement("script");
+    sc.src = `data/bld/${gu}.js`;
+    sc.onload = () => { if (this.bldGu === gu) show(); };
+    sc.onerror = () => { delete this.bld[gu]; this.bldInfo = { err: true }; this.update(...this.last); };
+    document.head.appendChild(sc);
   },
   fit(pitch = this.map.getPitch(), bearing = this.map.getBearing()) {
     if (!this.ready) return;
@@ -616,7 +653,18 @@ const MAP = {
   // 인쇄용: 지금 지도 화면을 그림으로
   // 지도가 숨은 탭에 있으면 ② 화면을 잠깐 화면 밖에 펼쳐 같은 크기로 찍는다 (숨은 채로 찍으면 크기가 틀어짐).
   // 동 이름·여행 번호는 HTML 글자라 지도 그림에 직접 그려 넣는다.
+  // v7: 배경 지도가 무거워져서, 화면 밖에 펼친 뒤 다 그려질 때(idle)까지 기다렸다가 찍음 → shot에 두고 snapshot()이 꺼내 씀
+  async snapshotAsync() {
+    if (!this.ready) return null;
+    const s2 = document.getElementById("step2"), hidden = !s2.classList.contains("on");
+    if (hidden) s2.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${document.querySelector("main").clientWidth - 32}px`;
+    this.map.resize();
+    await new Promise((r) => { const t = setTimeout(r, 8000); this.map.once("idle", () => { clearTimeout(t); r(); }); this.map.triggerRepaint(); });
+    try { return this.shoot(); } finally { if (hidden) { s2.style.cssText = ""; this.map.resize(); } }
+  },
+  shot: null,
   snapshot() {
+    if (this.shot) { const s = this.shot; this.shot = null; return s; }
     if (!this.ready) return null;
     const s2 = document.getElementById("step2"), hidden = !s2.classList.contains("on");
     if (hidden) { s2.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${document.querySelector("main").clientWidth - 32}px`; this.map.resize(); }
@@ -632,7 +680,7 @@ const MAP = {
       (this.labs || []).forEach((m) => {
         const el = m.getElement(), p = this.map.project(m.getLngLat()), x = p.x * dpr, y = p.y * dpr;
         if (x < 0 || y < 0 || x > c.width || y > c.height) return;
-        g.font = `bold ${(el.className === "glabel" ? 13 : 12) * dpr}px "Malgun Gothic", sans-serif`;
+        g.font = `bold ${(el.className === "glabel" ? 13 : 12) * dpr}px "NanumSquareRound", "Malgun Gothic", sans-serif`;
         const w = g.measureText(el.textContent).width + 8 * dpr, h = 17 * dpr;
         g.fillStyle = "rgba(255,255,255,0.8)"; g.fillRect(x - w / 2, y - h / 2, w, h);
         g.fillStyle = "#111"; g.fillText(el.textContent, x, y + dpr);
@@ -654,6 +702,7 @@ const MAP = {
   update(A1, A2, A3) {
     this.last = [A1, A2, A3];
     if (!this.ready) return;
+    this.loadBld(); // 3D에서 구가 바뀌면 그 구 건물로
     const dens = new Map(), cnt = new Map();
     if (A1) A1.rows.forEach((r) => dens.set(r.d.i, r));
     if (A2) A2.rows.forEach((r) => cnt.set(r.d.i, r.n));
@@ -661,17 +710,13 @@ const MAP = {
     const useDens = UI.color !== "count", pal = this.PAL[useDens ? "dens" : "count"];
     const br = this.breaks(useDens ? [...dens.values()].map((r) => r.dens) : [...cnt.values()]);
     const cls = (v) => { let i = 0; while (i < br.length && v > br[i]) i++; return i; };
-    const brN = this.breaks([...cnt.values()]), palN = this.PAL.count;
-    const clsN = (v) => { let i = 0; while (i < brN.length && v > brN[i]) i++; return i; };
     DONG.fc.features.forEach((f) => {
       const d = DONG.list[f.id], p = f.properties, inn = inScope(d, UI.gu);
       p._in = inn;
       const r = dens.get(d.i), n = cnt.get(d.i);
       p._t1 = !A1 ? "인구: 생활인구 파일 필요" : r ? `<span class="plain">${plainDens(r.dens)}</span><br>밀집도 ${fmtN(r.dens)}명/km² (평균 ${fmtN(r.avg)}명, 면적 ${fmtN(d.area, 3)}km²)` : (inn ? "인구 자료 없음" : "");
       p._t2 = !A2 ? "" : n !== undefined ? `${escH(catLabel())} ${fmtN(n)}곳` : "";
-      if (!inn) { p._c = "#e6e6e6"; p._c3 = "#e6e6e6"; p._h = 0; return; }
-      p._h = r ? r.dens * this.H_PER : 0;
-      p._c3 = n !== undefined ? (n === 0 ? "#ffffff" : palN[clsN(n)]) : null;
+      if (!inn) { p._c = "#e6e6e6"; return; }
       if (UI.color === "both") p._c = !r || n === undefined ? null : both.has(d.i) ? "#b03a2e" : "#f3ece9";
       else if (useDens) p._c = r ? pal[cls(r.dens)] : null;
       else p._c = n !== undefined ? (n === 0 ? "#ffffff" : pal[cls(n)]) : null;
@@ -679,33 +724,43 @@ const MAP = {
     this.map.getSource("dong").setData(DONG.fc);
     this.labels();
     // 점: 구를 골랐을 때만 (서울 전체는 점이 너무 많음)
-    const feats = [], boxes = [];
+    const feats = [];
     if (A2 && UI.gu) {
       const S = A2.S;
       for (const i of A2.pick) {
         const k = A2.cat.src === "shop" ? S.subs[S.sub[i]].name : A2.cat.src === "store" ? S.type[i] : "박물관·미술관";
         const props = { n: S.name[i], k, a: S.addr[i], lon: S.lon[i], lat: S.lat[i], di: S.di[i] };
         feats.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [S.lon[i], S.lat[i]] } });
-        const r = dens.get(S.di[i]), b = r ? r.dens * this.H_PER : 0;
-        boxes.push({ type: "Feature", properties: { ...props, b, t: b + this.BOX_H }, geometry: { type: "Polygon", coordinates: this.boxAt(S.lon[i], S.lat[i]) } });
       }
     }
     this.map.getSource("pts").setData({ type: "FeatureCollection", features: feats });
-    this.map.getSource("box").setData({ type: "FeatureCollection", features: boxes });
     // 범례
     const lab = (b, P) => (b.length ? P.map((_, i) => (i === 0 ? `~ ${fmtN(b[0])}` : i === P.length - 1 ? `${fmtN(b[b.length - 1])} ~` : `${fmtN(b[i - 1])} ~ ${fmtN(b[i])}`)) : []);
-    const is3 = UI.view === "3d", dens3 = useDens && !is3, both2 = UI.color === "both" && !is3;
-    const P = is3 ? palN : pal, labels = lab(is3 ? brN : br, P);
+    const is3 = UI.view === "3d", dens3 = useDens, both2 = UI.color === "both";
+    const bld2 = !is3 && UI.gu ? `<span class="brk"></span><span class="dim"><i style="background:#fff"></i>건물 윤곽 — 확대하면 보입니다${this.bldInfo && this.bldInfo.n ? ` (OpenStreetMap ${fmtN(this.bldInfo.n)}동, 실제보다 적음)` : ""}</span>` : "";
+    const P = pal, labels = lab(br, P), BI = this.bldInfo;
     document.getElementById("legend").innerHTML =
-      (is3 ? `<b>높이</b> <span>인구 밀집도 (10,000명/km² = 100m)${A1 ? "" : " — 생활인구 파일 필요"}</span><span><i style="background:#d9d9d9"></i>높이 0 = 인구 자료 없음</span><span class="brk"></span>` : "") +
       (both2 ? `<b>둘 다 상위인 동</b> <span><i style="background:#b03a2e"></i>붐빔도 ${escH(catLabel())}도 상위 ${A3 ? A3.K : "?"}위 안 (${both.size}곳)</span><span><i style="background:#f3ece9"></i>그 밖의 동</span>` :
-      `<b>${dens3 ? "인구 밀집도 (명/km²)" : (is3 ? "색: " : "") + escH(catLabel()) + " 시설 수 (곳)"}</b> ` +
+      `<b>${dens3 ? "인구 밀집도 (명/km²)" : escH(catLabel()) + " 시설 수 (곳)"}</b> ` +
       labels.map((t, i) => `<span><i style="background:${P[i]}"></i>${t}</span>`).join("")) +
       (both2 ? "" : dens3 ? `<span><i style="background:#d9d9d9"></i>인구 자료 없음</span>` : `<span><i style="background:#fff"></i>0곳</span>`) +
-      (is3 ? (UI.gu ? (A2 ? `<span><i style="background:#2b2b2b"></i>${escH(catLabel())} 시설 1곳 = 박스 1개, 동 블록 지붕 위 (${fmtN(boxes.length)}곳)</span>` : "") : `<span class="dim">구를 고르면 시설 박스가 보입니다</span>`) : UI.gu ? (A2 ? `<span><i class="dot"></i>${escH(catLabel())} 위치 (${fmtN(feats.length)}곳)</span>` : "") : `<span class="dim">구를 고르면 시설 위치 점이 보입니다</span>`);
+      (UI.gu ? (A2 ? `<span><i class="dot"></i>${escH(catLabel())} 위치 (${fmtN(feats.length)}곳)</span>` : "") : `<span class="dim">구를 고르면 시설 위치 점이 보입니다</span>`) +
+      (is3 ? `<span class="brk"></span><b>3D 건물</b> ` + (!UI.gu ? `<span class="dim">구를 고르면 그 구의 건물이 서 있습니다</span>` : BI && BI.err ? `<span class="dim">건물 파일(data/bld/${escH(UI.gu)}.js)을 읽지 못했습니다</span>` : !BI ? `<span class="dim">건물을 읽는 중…</span>` :
+        `<span><i style="background:#d6d0c4"></i>높이 자료 있음 (${fmtN(BI.known)}동)</span><span><i style="background:#ebe8e2"></i>높이 자료 없어 10m로 가정 (${fmtN(BI.n - BI.known)}동)</span><span class="dim">확대하면 건물이 잘 보입니다. OpenStreetMap 건물 ${fmtN(BI.n)}동 — 실제보다 적고 높이는 그림일 뿐 분석에 쓰지 않음</span>`) : "") +
+      bld2 +
+      (BASE ? `<span class="brk"></span><span class="dim">배경: <i style="background:#a7c8e3"></i>강·하천 <i style="background:#cfe3bf"></i>공원·산 · 흰 선 = 길(확대하면 동네 길까지) · 색 선 = 지하철·철도 (© OpenStreetMap 기여자)</span>` : "");
   },
 };
 
+// 건물 파일 data/bld/<구>.js가 부름: h 높이(m), s 높이 근거(0 = 10m 가정), g 고리(1e-6도 정수 차이값, 건물끼리 이어서 누적)
+window.BLD_ADD = (gu, D) => {
+  let x = 0, y = 0, known = 0;
+  const features = D.g.map((rings, k) => {
+    if (D.s[k]) known++;
+    return { type: "Feature", properties: { h: D.h[k], s: D.s[k] }, geometry: { type: "Polygon", coordinates: rings.map((a) => { const o = []; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([x / 1e6, y / 1e6]); } return o; }) } };
+  });
+  MAP.bld[gu] = { fc: { type: "FeatureCollection", features }, n: features.length, known };
+};
 document.addEventListener("DOMContentLoaded", () => { buildControls(); MAP.init(); renderAll(); });
 
 // =====================================================================
@@ -722,6 +777,32 @@ const STEPS = {
     if (n === 2 && MAP.map) requestAnimationFrame(() => { MAP.map.resize(); if (!this.fitted) { MAP.fit(); this.fitted = true; } });
     if (n === 3 && window.TRIP) TRIP.render();
   },
+  // v7: 탭을 누를 때 — 캐리어가 지나가는 사이에 화면을 바꿈 (약 1초). 동작 줄이기 설정이면 바로 바꿈
+  busy: false,
+  go(n) {
+    // 연출 중에 다른 탭을 누르면 마지막에 누른 탭으로 감
+    if (this.busy) { this.want = n; document.querySelectorAll("#stepnav [data-step]").forEach((b) => b.classList.toggle("on", +b.dataset.step === n)); return; }
+    if (n === this.cur) return;
+    const fx = document.getElementById("trip-fx");
+    if (!fx || matchMedia("(prefers-reduced-motion: reduce)").matches) return this.show(n);
+    this.busy = true; this.want = n;
+    const dir = n > this.cur ? 1 : -1, old = document.getElementById("step" + this.cur), main = document.querySelector("main");
+    main.style.setProperty("--dx", dir);
+    document.querySelectorAll("#stepnav [data-step]").forEach((b) => b.classList.toggle("on", +b.dataset.step === n));
+    const lab = document.querySelector(`#stepnav [data-step="${n}"]`), nm = document.getElementById("trip-fx-name");
+    if (nm && lab) nm.textContent = lab.textContent.replace(/\d+$/, "").trim();
+    fx.className = ""; void fx.offsetWidth; // 연출을 처음부터 다시
+    fx.className = "run " + (dir > 0 ? "fwd" : "back");
+    if (old) old.classList.add("leave");
+    setTimeout(() => {
+      if (old) old.classList.remove("leave");
+      n = this.want; this.show(n);
+      const nw = document.getElementById("step" + n);
+      nw.classList.add("enter");
+      requestAnimationFrame(() => requestAnimationFrame(() => nw.classList.remove("enter")));
+    }, 640);
+    setTimeout(() => { fx.className = ""; this.busy = false; if (this.want !== this.cur) this.show(this.want); }, 1280);
+  },
   status() {
     const names = { shop: "상가", pop: "생활인구", museum: "박물관·미술관", store: "대형점포·시장" };
     const have = Object.keys(names).filter((k) => DATA[k]);
@@ -733,6 +814,6 @@ const STEPS = {
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest("#stepnav [data-step], .go-step"); if (!b) return;
-  STEPS.show(+b.dataset.step);
+  STEPS.go(+b.dataset.step);
 });
 document.addEventListener("DOMContentLoaded", () => { STEPS.show(1, false); STEPS.status(); });

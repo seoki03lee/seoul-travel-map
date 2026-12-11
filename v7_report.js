@@ -1,3 +1,4 @@
+// v7: PDF 저장 (v5와 같고, 인쇄 전에 지도가 다 그려질 때까지 기다림)
 // v5: PDF 저장 — 화면에 안 보이는 '보고서' 영역(#report)을 인쇄 직전에 채워 그것만 인쇄한다. 구성은 계획표 6-4.
 "use strict";
 
@@ -86,7 +87,8 @@ const REPORT = {
     return !!(A1 && A2 && A3);
   },
 
-  print() {
+  async print() {
+    MAP.shot = await MAP.snapshotAsync();
     const ok = this.build();
     const msg = document.getElementById("r-msg");
     msg.innerHTML = ok ? "" : `<p class="msg warn">분석 1·2·3 중 계산되지 않은 것이 있습니다. 파일 4개를 넣었는지 확인하세요 (그대로 저장하면 빈 부분이 표시됩니다).</p>`;

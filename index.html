@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[앱 이름] — 서울 여행 도시 분석</title>
-<!-- v5.6: v5.5 + 여행계획 '자료 기준 일정 초안'(규칙으로 자동 채우기). 인터넷 없이 실행. 라이브러리·경계는 lib·data 폴더(최종본 v6에서 HTML 안으로 합침). -->
+<!-- v7: 3D = 고른 구의 OSM 건물(data/bld, 동 높이·시설 박스 없앰) + 지도 배경(한강·공원·길·철도, OpenStreetMap 간략화본 data/seoul_base.js). v5.6: 여행계획 '자료 기준 일정 초안'. 인터넷 없이 실행. 라이브러리·경계는 lib·data 폴더(최종본 v6에서 HTML 안으로 합침). -->
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/maplibre-gl.js"></script>
 <script src="data/seoul_dong.js"></script>
+<script src="data/seoul_base.js"></script>
 <script src="v3_load.js"></script>
-<script src="v55_app.js"></script>
-<script src="v56_trip.js"></script>
-<script src="v5_report.js"></script>
+<script src="v7_app.js"></script>
+<script src="v7_trip.js"></script>
+<script src="v7_report.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f4f1; color: #222; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; line-height: 1.6; }
@@ -173,22 +174,126 @@
   .triptab tr:has(+ tr.whyrow) td { border-bottom: none; } .triptab tr.whyrow td { border-top: none; padding-top: 0; } .triptab td.why { font-size: 12.5px; color: #335; }
   .plancols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
   @media (max-width: 900px) { .plancols { grid-template-columns: 1fr; } #controls { grid-template-columns: 1fr; } .hourbox input, .hourticks { width: 240px; } }
+  /* ===== v7 꾸미기: 주황 + 여행 분위기 (계획표 7장 v7). 지도·그래프의 뜻 있는 색은 그대로 ===== */
+  @font-face { font-family: "NanumSquareRound"; font-weight: 400; font-display: swap; src: url("lib/fonts/NanumSquareRoundR.woff2") format("woff2"); }
+  @font-face { font-family: "NanumSquareRound"; font-weight: 700; font-display: swap; src: url("lib/fonts/NanumSquareRoundB.woff2") format("woff2"); }
+  @font-face { font-family: "NanumSquareRound"; font-weight: 800; font-display: swap; src: url("lib/fonts/NanumSquareRoundEB.woff2") format("woff2"); }
+  :root { --or: #e8743b; --or-d: #c4561f; --or-l: #fde8d9; --or-ll: #fff4eb; --cream: #fffaf4; --ink: #2f2a25; --navy: #24364a; --sun: #f7c548; }
+  body { font-family: "NanumSquareRound", "Malgun Gothic", "맑은 고딕", sans-serif; color: var(--ink);
+    background: var(--cream) radial-gradient(circle, rgba(232,116,59,.10) 1.4px, transparent 1.8px) 0 0 / 22px 22px; }
+  b, strong, th, h4 { font-weight: 700; }
+  h1, h2, h3 { font-weight: 800; letter-spacing: -0.3px; }
+  /* 머리글: 여행 배너 */
+  header.hero { position: relative; overflow: hidden; border-radius: 22px; padding: 26px 330px 24px 30px; color: #fff;
+    background: linear-gradient(120deg, #f39a5c 0%, #e8743b 45%, #d85f2c 100%); box-shadow: 0 10px 26px rgba(200,86,31,.22); }
+  header.hero h1 { font-size: 30px; margin: 0 0 4px; text-shadow: 0 2px 0 rgba(0,0,0,.08); }
+  header.hero .team { color: #ffe7d6; font-size: 14px; }
+  header.hero .todo { color: #fff3b0; }
+  header.hero .lead { background: rgba(255,255,255,.16); border: 0; border-left: 5px solid var(--sun); border-radius: 12px; color: #fff; font-size: 16.5px; }
+  header.hero .lead b { color: #fff6c9; }
+  header.hero .art { position: absolute; right: 10px; bottom: 0; width: 320px; height: 100%; }
+  @media (max-width: 860px) { header.hero { padding-right: 30px; } header.hero .art { opacity: .25; } }
+  /* 단계 탭: 탑승권 */
+  #stepnav { background: transparent; padding: 10px 0; gap: 10px; backdrop-filter: blur(4px); }
+  #stepnav button { position: relative; font-weight: 700; font-size: 16px; padding: 12px 8px; border: 0; border-radius: 14px; color: var(--navy); background:
+      radial-gradient(circle at 0 50%, var(--cream) 9px, transparent 9.5px), radial-gradient(circle at 100% 50%, var(--cream) 9px, transparent 9.5px), #fff;
+    box-shadow: 0 3px 10px rgba(47,42,37,.10); transition: transform .15s, box-shadow .15s; }
+  #stepnav button::after { content: ""; position: absolute; top: 9px; bottom: 9px; right: 30px; border-right: 2px dashed #f1d3bf; }
+  #stepnav button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(47,42,37,.14); }
+  #stepnav button.on { color: #fff; background:
+      radial-gradient(circle at 0 50%, var(--cream) 9px, transparent 9.5px), radial-gradient(circle at 100% 50%, var(--cream) 9px, transparent 9.5px), linear-gradient(120deg, #f08a4b, var(--or-d)); }
+  #stepnav button.on::after { border-color: rgba(255,255,255,.45); }
+  #stepnav button b { color: var(--or); } #stepnav button.on b { color: var(--sun); }
+  #stepnav .ico { font-size: 18px; margin-right: 4px; }
+  /* 상자·제목·버튼 */
+  section { border: 0; border-radius: 18px; box-shadow: 0 4px 16px rgba(47,42,37,.07); border-top: 5px solid var(--or); }
+  h2 .no { background: var(--or); border-radius: 8px; }
+  .question { background: var(--or-ll); border-left-color: var(--or); border-radius: 0 10px 10px 0; }
+  .steps li { background: var(--or-ll); border-color: #f4d2bc; border-radius: 12px; } .steps li::before { color: var(--or-d); }
+  .next button, .bigbtn, #r-print { background: linear-gradient(120deg, #f08a4b, var(--or-d)); border-radius: 999px; font-weight: 700; box-shadow: 0 4px 12px rgba(196,86,31,.28); }
+  .next button:hover, .bigbtn:hover, #r-print:hover { filter: brightness(1.06); }
+  details.more > summary { color: var(--or-d); } details.more.big > summary { border: 0; border-radius: 14px; box-shadow: 0 3px 10px rgba(47,42,37,.07); }
+  #controls { background: var(--or-ll); border: 1px solid #f4d9c6; border-radius: 16px; }
+  #controls .q, #c-hour-t, .plain { color: var(--or-d); }
+  .catbtns button, .wkbtns button { border-radius: 999px; }
+  .catbtns button.on, .wkbtns button.on { border-color: var(--or); background: #fff; color: var(--or-d); box-shadow: 0 0 0 3px rgba(232,116,59,.15); }
+  .qtabs button { border-radius: 14px; } .qtabs button.on { border-color: var(--navy); background: var(--navy); }
+  .panel > div, .card { border-radius: 14px; border-color: #f0e2d6; }
+  #map { border-radius: 16px; border-color: #ecd9ca; }
+  .maptools button.on { background: var(--navy); border-color: var(--navy); }
+  #trip-auto { background: #fff6e6; border-color: #f6d9a8; border-radius: 16px; }
+  .add-trip { background: var(--or); border-radius: 999px; }
+  thead th { background: #fbeee4; }
+  #explain .use .tag { background: var(--or); }
+  #nav-trip { background: var(--navy); }
+  footer { color: #8a7d70; }
+  /* ===== 단계 전환: 화면을 꽉 채우는 캐리어가 주황 천을 끌고 지나감 → 덮인 사이 화면이 바뀌고 다시 드러남 ===== */
+  .step { transition: opacity .3s ease; } .step.leave { opacity: .4; } .step.enter { opacity: 1; }
+  #trip-fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none; overflow: hidden; }
+  #trip-fx.run { display: block; }
+  #trip-fx .stage { position: absolute; inset: 0; }
+  #trip-fx.back .stage { transform: scaleX(-1); }
+  #trip-fx .curtain { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); animation: fxCurtain 1.25s cubic-bezier(.6,.05,.35,1) forwards;
+    background: radial-gradient(circle, rgba(232,116,59,.22) 2px, transparent 2.6px) 0 0 / 28px 28px, linear-gradient(120deg, #fff0e3, #ffd6b8 55%, #fbbf94); }
+  #trip-fx .bag { position: absolute; left: 0; bottom: -3vh; height: 106vh; width: 80.5vh; transform: translateX(-100%); animation: fxBag 1.25s cubic-bezier(.6,.05,.35,1) forwards; }
+  #trip-fx .bag svg { width: 100%; height: 100%; overflow: visible; animation: fxBob .16s ease-in-out infinite alternate; filter: drop-shadow(18px 10px 24px rgba(80,30,5,.35)); }
+  #trip-fx .wheel { transform-box: fill-box; transform-origin: center; animation: fxSpin .28s linear infinite; }
+  #trip-fx .label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--navy); opacity: 0; animation: fxLabel 1.25s ease forwards; text-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  #trip-fx .label small { font-size: 18px; font-weight: 700; letter-spacing: 6px; color: var(--or-d); }
+  #trip-fx .label span { font-size: 54px; font-weight: 800; margin-top: 4px; }
+  @keyframes fxCurtain { 0% { clip-path: inset(0 100% 0 0); } 45%, 58% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+  @keyframes fxBag { 0% { transform: translateX(-100%); } 45% { transform: translateX(calc(100vw - 38%)); } 62%, 100% { transform: translateX(calc(100vw + 8%)); } }
+  @keyframes fxBob { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-1.2vh) rotate(.8deg); } }
+  @keyframes fxSpin { to { transform: rotate(360deg); } }
+  @keyframes fxLabel { 0%, 30% { opacity: 0; transform: translateY(14px); } 44%, 64% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; transform: translateY(-10px); } }
+  @media (prefers-reduced-motion: reduce) { #trip-fx { display: none !important; } .step { transition: none; } }
+  @media print { body { background: #fff; font-family: "NanumSquareRound", "Malgun Gothic", sans-serif; } #trip-fx { display: none !important; } }
 </style>
 </head>
 <body>
 <main class="wide">
 
-<header>
+<header class="hero">
+  <svg class="art" viewBox="0 0 320 170" aria-hidden="true">
+    <circle cx="262" cy="44" r="22" fill="#f7c548"/><circle cx="262" cy="44" r="31" fill="#f7c548" opacity=".25"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="86" cy="40" rx="26" ry="9"/><ellipse cx="104" cy="34" rx="16" ry="10"/><ellipse cx="190" cy="70" rx="20" ry="7"/><ellipse cx="204" cy="65" rx="12" ry="8"/></g>
+    <path d="M20 120 C 80 40, 160 120, 230 60" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" opacity=".9"/>
+    <g transform="translate(232 58) rotate(-28)"><path d="M-14 -2 L10 -2 L16 0 L10 2 L-14 2 Z M-4 -2 L-9 -12 L-5 -12 L4 -2 Z M-4 2 L-9 12 L-5 12 L4 2 Z M-13 -1 L-17 -6 L-15 -6 L-10 -1 Z" fill="#fff"/></g>
+    <g fill="#b54a1a" opacity=".55">
+      <rect x="10" y="132" width="26" height="38"/><rect x="40" y="118" width="20" height="52"/><rect x="64" y="140" width="30" height="30"/><rect x="98" y="126" width="18" height="44"/>
+      <rect x="176" y="124" width="22" height="46"/><rect x="202" y="138" width="34" height="32"/><rect x="240" y="114" width="20" height="56"/><rect x="264" y="134" width="28" height="36"/><rect x="296" y="142" width="24" height="28"/>
+      <path d="M140 170 L144 104 L141 100 L141 92 L150 92 L150 100 L147 104 L151 170 Z"/><rect x="134" y="98" width="23" height="7" rx="3"/><rect x="144.5" y="66" width="2" height="27"/>
+    </g>
+    <g transform="translate(300 96)"><path d="M0 0 C -9 -10 -9 -22 0 -24 C 9 -22 9 -10 0 0 Z" fill="#24364a"/><circle cx="0" cy="-16" r="4" fill="#fff"/></g>
+  </svg>
   <h1><span class="todo">[앱 이름]</span> — 서울 여행 도시 분석</h1>
-  <p class="team"><span class="todo">[팀명]</span> · AI와 SW 기초 팀 프로젝트 · v5.6 (2026-12-08)</p>
+  <p class="team"><span class="todo">[팀명]</span> · AI와 SW 기초 팀 프로젝트 · v7 (2026-12-11)</p>
   <p class="lead">서울을 여행하려는 사람이 <b>여행 분류와 시간대</b>를 고르면, 행정동별 <b>인구 밀집도와 시설 수</b>를
     지도·그래프로 비교하고, 고른 장소로 <b>여행계획표</b>를 만들 수 있는 앱입니다.</p>
 </header>
+<!-- v7: 단계 전환 — 화면을 꽉 채우는 캐리어가 주황 천을 끌고 지나감 (앱 안 SVG, 인쇄에는 안 나옴) -->
+<div id="trip-fx" aria-hidden="true"><div class="stage"><div class="curtain"></div><div class="bag">
+  <svg viewBox="0 0 120 158">
+    <rect x="44" y="4" width="5" height="40" rx="2" fill="#8b8f96"/><rect x="71" y="4" width="5" height="40" rx="2" fill="#8b8f96"/>
+    <rect x="38" y="0" width="44" height="10" rx="5" fill="#3d4249"/>
+    <rect x="12" y="40" width="96" height="98" rx="14" fill="#f08a4b"/>
+    <rect x="12" y="40" width="96" height="98" rx="14" fill="none" stroke="#b9552a" stroke-width="3"/>
+    <path d="M24 44 h72" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+    <rect x="34" y="46" width="5" height="86" rx="2.5" fill="#d0612c"/><rect x="58" y="46" width="5" height="86" rx="2.5" fill="#d0612c"/><rect x="82" y="46" width="5" height="86" rx="2.5" fill="#d0612c"/>
+    <rect x="16" y="58" width="36" height="20" rx="4" fill="#24364a" transform="rotate(-8 34 68)"/>
+    <text x="34" y="72" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" transform="rotate(-8 34 68)" font-family="NanumSquareRound, Malgun Gothic, sans-serif">서울</text>
+    <circle cx="86" cy="108" r="11" fill="#1a6e3a"/><path d="M80 108 l4 4 l8 -9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="62" y="84" width="22" height="12" rx="3" fill="#f7c548" transform="rotate(10 73 90)"/>
+    <g transform="rotate(-12 36 112)"><circle cx="36" cy="112" r="10" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/><text x="36" y="115.5" font-size="8" font-weight="800" fill="#fff" text-anchor="middle" font-family="NanumSquareRound, sans-serif">KR</text></g>
+    <g class="wheel"><circle cx="30" cy="144" r="8" fill="#2b2f35"/><rect x="29" y="137" width="2" height="14" fill="#7d838c"/></g>
+    <g class="wheel"><circle cx="92" cy="144" r="8" fill="#2b2f35"/><rect x="91" y="137" width="2" height="14" fill="#7d838c"/></g>
+  </svg></div></div>
+  <div class="label"><small>다음 여행지</small><span id="trip-fx-name"></span></div></div>
 <nav id="stepnav">
-  <button type="button" data-step="1"><b>①</b> 자료 넣기</button>
-  <button type="button" data-step="2"><b>②</b> 둘러보기</button>
-  <button type="button" data-step="3"><b>③</b> 여행계획 <span id="nav-trip"></span></button>
-  <button type="button" data-step="4"><b>④</b> 보고서 저장</button>
+  <button type="button" data-step="1"><span class="ico">🎒</span><b>①</b> 자료 넣기</button>
+  <button type="button" data-step="2"><span class="ico">🗺️</span><b>②</b> 둘러보기</button>
+  <button type="button" data-step="3"><span class="ico">🧳</span><b>③</b> 여행계획 <span id="nav-trip"></span></button>
+  <button type="button" data-step="4"><span class="ico">📮</span><b>④</b> 보고서 저장</button>
 </nav>
 <div class="step" id="step1">
 <!-- ① 소개 -->
@@ -271,6 +376,14 @@
         <td>SGIS 경계: 공공누리 제1유형(출처 표시). 저장소 가공분: CC BY 4.0</td>
         <td>서울 427개 동만 잘라 앱 안에 포함</td>
       </tr>
+      <tr>
+        <th>지도 배경 (길·한강·공원·철도)</th>
+        <td>OpenStreetMap · OpenStreetMap 기여자, BBBike 서울 추출본<br>
+          <span class="url">https://www.openstreetmap.org/copyright</span></td>
+        <td>2026-12-06</td><td>2026-12-11</td>
+        <td>ODbL 1.0 (출처 표시: © OpenStreetMap 기여자)</td>
+        <td>서울 주변의 길·물·공원·철도만 골라 간략화해 앱 안에 포함 (분석 계산에는 쓰지 않음)</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -297,7 +410,7 @@
         <td>시설 수 = 조건에 맞는 행의 수 (자료별로 따로 셈)</td>
         <td>두 값의 순위 비교. 큰 값이 1위, 같은 값은 같은 순위. <b>상위</b> = 비교한 동 수의 4분의 1(올림) 이내 (예: 종로구 17개 동 → 5위 이내)</td></tr>
       <tr><th>단위</th><td>명/km²</td><td>곳</td><td>순위(위)</td></tr>
-      <tr><th>보여주는 방법</th><td>색칠 지도·3D 높이, 상위 10개 동 막대·표</td><td>점 지도, 동별 막대·표</td><td>산점도, 둘 다 상위인 동 목록</td></tr>
+      <tr><th>보여주는 방법</th><td>색칠 지도, 상위 10개 동 막대·표</td><td>점 지도, 동별 막대·표</td><td>산점도, 둘 다 상위인 동 목록</td></tr>
     </tbody>
   </table>
   </div>
@@ -351,7 +464,7 @@
         <div class="maptools" id="maptools"><button type="button" data-vw="2d">2D 지도</button><button type="button" data-vw="3d">3D 지도</button></div></div>
       <div id="legend"></div>
       <p class="note">동이나 시설을 누르면 숫자가 나옵니다. 시설 창의 <b>[＋ 여행계획에 담기]</b>로 ③ 여행계획에 모읍니다.
-        3D에서는 마우스 오른쪽 버튼을 누른 채 끌면 돌아갑니다. 지도는 인터넷 없이 행정동 경계만 그립니다.</p>
+        3D에서는 고른 구의 실제 건물(OpenStreetMap)이 서고, 마우스 오른쪽 버튼을 누른 채 끌면 돌아갑니다. 지도와 건물은 모두 앱 안의 파일이라 인터넷 없이 그려집니다.</p>
     </div>
     <div class="panel">
       <div class="qtabs" id="qtabs"></div>
@@ -411,6 +524,8 @@
 <div id="report"></div>
 <footer>
   이 앱은 인터넷 연결이나 설치 없이 이 파일 하나로 실행됩니다. 글꼴은 컴퓨터에 설치된 기본 글꼴(맑은 고딕)을 씁니다.
+  지도 배경 © OpenStreetMap 기여자 (ODbL 1.0) — 그림으로만 쓰고 계산에는 쓰지 않습니다.<br>
+  글꼴: 나눔스퀘어라운드 (NAVER, SIL Open Font License 1.1 — lib/fonts에 포함, 인터넷 없이 씀).<br>
   외부 라이브러리: SheetJS Community Edition 0.18.5 (엑셀 파일 읽기, Apache License 2.0, https://sheetjs.com) · MapLibre GL JS 4.7.1 (지도, BSD 3-Clause License, https://maplibre.org).<br>
   행정동 면적은 경계 좌표로 계산했습니다 (구면 근사, 지구 반지름 6,378,137m). 대형점포 좌표는 중부원점 TM(EPSG:5174)을 위경도로 바꿔 씁니다.<br>
   공공데이터의 분석·해석과 이 앱의 제작은 <span class="todo">[팀명]</span>이 했으며, 앱 제작에 생성형 AI(Claude)를 활용했습니다.
