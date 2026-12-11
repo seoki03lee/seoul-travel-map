@@ -23,12 +23,13 @@
     { id: "quiz3", ico: "🔥", c: "#b03a2e", name: "3연속 정답", hint: "미니 게임 3문제 연속 맞히기" },
     { id: "report", ico: "📮", c: "#24364a", name: "여행 일기", hint: "④ 해석 4칸 모두 쓰기" },
   ];
-  const LEVELS = [[0, "새내기 여행자"], [3, "동네 탐험가"], [6, "서울 산책가"], [9, "서울 고수"], [12, "서울 마스터 👑"]];
+  // 등급 기준은 전체 미션 수의 비율 (v9에서 미션이 늘어도 맞게)
+  const LEVELS = [[0, "새내기 여행자"], [0.25, "동네 탐험가"], [0.5, "서울 산책가"], [0.75, "서울 고수"], [1, "서울 마스터 👑"]];
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const S = Object.assign({ got: {}, cards: [], gus: [], best: 0 }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 저장 못 해도 진행 */ } };
   const count = () => MISSIONS.filter((m) => S.got[m.id]).length;
-  const level = () => LEVELS.filter(([n]) => count() >= n).pop()[1];
+  const level = () => LEVELS.filter(([q]) => count() >= q * MISSIONS.length).pop()[1];
   const rot = (i) => ((i * 37) % 23) - 11; // 스탬프마다 조금씩 다르게 기울임
   let fresh = new Set();
 
@@ -90,6 +91,14 @@
     if (n >= 1) unlock("pick1");
     if (n >= 5) unlock("pick5");
   }
+
+  // 다른 파일(v9)에서 쓰도록 열어 둠
+  window.FX = {
+    unlock: (id) => unlock(id),
+    addMissions(list) { list.forEach((m) => { if (!MISSIONS.some((x) => x.id === m.id)) MISSIONS.push(m); }); passBtn(); },
+    confetti: (x, y, n) => confetti(x, y, n),
+    has: (id) => !!S.got[id],
+  };
 
   // ===================================================================
   // 2. 꽃가루 · 날아가는 핀

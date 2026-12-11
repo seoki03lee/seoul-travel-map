@@ -1,0 +1,110 @@
+/* ===== v9: 놀이터 · 하루 재생 · 도로망 · 하루 시뮬레이션 ===== */
+/* 공통 버튼 */
+#fx-playground .go, .fx-simbar .go, .fx-intro .go, .fx-popbtns button { font: inherit; font-weight: 700; font-size: 14px; padding: 6px 16px; border: 0; border-radius: 999px; color: #fff;
+  background: linear-gradient(120deg, #f08a4b, var(--or-d)); cursor: pointer; text-decoration: none; display: inline-block; }
+#fx-playground .go:disabled, .fx-simbar .go:disabled { opacity: .45; cursor: default; }
+#fx-playground .ghost, .fx-intro .ghost { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 2px solid #ecd9ca; border-radius: 999px; background: #fff; color: #6b5f54; cursor: pointer; }
+#fx-playground .ghost:hover { border-color: var(--or); color: var(--or-d); }
+.fx-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+#fx-playground .lock { color: #7d7064; font-size: 15px; padding: 14px; background: #fbf5ee; border-radius: 12px; }
+
+/* 처음 안내 */
+.fx-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; margin-bottom: 12px; border-radius: 14px;
+  background: linear-gradient(120deg, #fff1dd, #ffe4cc); font-size: 15px; animation: fxRise .5s both; }
+
+/* 1. 하루 재생 */
+.fx-playbtn { font: inherit; font-weight: 800; font-size: 14px; padding: 6px 14px; border: 2px solid var(--navy); border-radius: 999px; background: #fff; color: var(--navy); cursor: pointer; }
+.fx-playbtn.on { background: var(--navy); color: #fff; animation: fxBreathe 1.2s ease-in-out infinite; }
+.fx-mapclock { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -20px); opacity: 0; z-index: 6; pointer-events: none; transition: .3s;
+  background: rgba(36,54,74,.92); color: #fff; border-radius: 16px; padding: 6px 18px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.fx-mapclock.on { opacity: 1; transform: translate(-50%, 0); }
+.fx-mapclock b { display: block; font-size: 28px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; }
+.fx-mapclock span { font-size: 12px; color: #ffd9b8; }
+
+/* 놀이터 틀 */
+#fx-playground { margin-top: 18px; padding: 14px 16px 16px; border-radius: 18px; background: linear-gradient(170deg, #fffaf2, #fff3e4); border: 2px dashed #f2cfa6; }
+#fx-playground h3 { margin: 0 0 10px; font-size: 19px; } #fx-playground h3 .dim { font-size: 13px; font-weight: 400; }
+#fx-play-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#fx-play-tabs button { font: inherit; font-size: 14.5px; font-weight: 700; padding: 8px 14px; border: 2px solid #f0dcc8; border-radius: 14px; background: #fff; color: var(--navy); cursor: pointer; transition: transform .12s; }
+#fx-play-tabs button:hover { transform: translateY(-2px); }
+#fx-play-tabs button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+#fx-play-tabs em { font-style: normal; font-size: 11px; background: var(--or); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 2px; }
+#fx-play-tabs button.fx-ping { animation: fxBump .6s ease; }
+.fx-pane { display: none; } .fx-pane.on { display: block; animation: fxRise .35s both; }
+
+/* 3. 탐험 미션 */
+.fx-mis-card { position: relative; background: #fff; border-radius: 16px; padding: 14px 18px; box-shadow: 0 4px 14px rgba(47,42,37,.08); border-left: 6px solid #b03a2e; }
+.fx-mis-no { font-size: 11px; font-weight: 800; letter-spacing: 3px; color: #b03a2e; }
+.fx-mis-q { font-size: 16.5px; margin: 6px 0; line-height: 1.55; }
+.fx-mis-how { font-size: 13px; color: #6b5f54; }
+.fx-mis-res .ok { color: #1f7a1f; } .fx-mis-res .no { color: #a33; }
+.fx-popbtns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .fx-popbtns button { font-size: 12px; padding: 3px 10px; }
+.fx-popbtns button[data-tovs] { background: var(--navy); }
+.fx-newcard { font-size: 11px; background: #1a6e3a; color: #fff; border-radius: 999px; padding: 0 6px; animation: fxPopBadge .6s ease; display: inline-block; }
+
+/* 4. 그려서 맞히기 */
+.fx-draw-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; }
+.fx-draw-head select { font: inherit; font-size: 14px; padding: 2px 4px; max-width: 200px; }
+.fx-draw-head .wkbtns button { font-size: 13px; padding: 3px 10px; }
+svg.fx-drawsvg { max-width: 640px; background: #fff; border-radius: 12px; touch-action: none; cursor: crosshair; box-shadow: inset 0 0 0 2px #f3e3d3; }
+svg.fx-drawsvg .fx-real { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fxDrawLine 1.4s ease forwards; }
+@keyframes fxDrawLine { to { stroke-dashoffset: 0; } }
+.fx-draw-res { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; } .fx-draw-res p { flex: 1 1 300px; margin: 4px 0; } .fx-draw-res p.src { flex-basis: 100%; }
+.fx-score { flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-content: center; text-align: center; color: #fff; font-size: 14px;
+  background: conic-gradient(from 200deg, #f08a4b, #f7c548, #f08a4b); box-shadow: 0 6px 16px rgba(196,86,31,.3); animation: fxDot .6s cubic-bezier(.3,1.6,.5,1) both; }
+.fx-score b { font-size: 34px; line-height: 1; }
+
+/* 5. 동네 대결 */
+.fx-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.fx-vs-slot { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 4px 14px rgba(47,42,37,.08); min-width: 0; }
+.fx-vs-slot select { font: inherit; font-size: 13px; max-width: 100%; }
+.fx-vs-name { font-size: 22px; font-weight: 800; margin: 6px 0 0; color: var(--navy); overflow-wrap: anywhere; }
+.fx-vs-mid { font-size: 30px; font-weight: 800; color: #fff; background: linear-gradient(140deg, #e85d4a, #b03a2e); width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: 0 6px 16px rgba(176,58,46,.35); animation: fxBreathe 1.6s ease-in-out infinite; }
+.fx-vs-rounds { margin-top: 10px; }
+.fx-round { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; background: #fff; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; animation: fxRise .4s both; }
+.fx-rt { grid-column: 1 / -1; font-weight: 700; font-size: 14px; }
+.fx-rbar { position: relative; height: 28px; border-radius: 8px; background: #f5efe8; overflow: hidden; font-size: 13px; font-weight: 700; }
+.fx-rbar i { position: absolute; top: 0; bottom: 0; width: var(--w); background: #cfdbe3; animation: fxGrowW .7s cubic-bezier(.2,.8,.3,1) both; }
+.fx-rbar.l i { right: 0; } .fx-rbar.r i { left: 0; }
+.fx-rbar.win i { background: linear-gradient(90deg, #f7c548, #f08a4b); }
+.fx-rbar span { position: relative; display: block; line-height: 28px; padding: 0 8px; } .fx-rbar.l span { text-align: right; }
+@keyframes fxGrowW { from { width: 0; } }
+.fx-vs-final { text-align: center; font-size: 20px; padding: 10px; background: #fff; border-radius: 14px; animation: fxDot .5s cubic-bezier(.3,1.6,.5,1) both; }
+
+/* 6. 동네 도감 */
+.fx-dex-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: flex-end; font-size: 14px; margin-bottom: 10px; }
+.fx-dex-head select { font: inherit; font-size: 14px; }
+.fx-dexbar { width: 260px; height: 8px; border-radius: 999px; background: #efe3d6; margin-top: 4px; overflow: hidden; } .fx-dexbar i { display: block; height: 100%; background: linear-gradient(90deg, #1a6e3a, #8bc34a); }
+.fx-dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.fx-card { background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 3px 10px rgba(47,42,37,.08); border-top: 5px solid #1a6e3a; font-size: 12.5px; animation: fxRise .4s both; }
+.fx-card b { display: block; font-size: 15px; } .fx-card > span { color: #7d7064; }
+.fx-card.no { border-top-color: #e4d8cc; background: #f8f3ee; color: #b5a796; text-align: center; } .fx-card.no .q { font-size: 30px; font-weight: 800; }
+.fx-spark { width: 100%; height: 34px; margin-top: 4px; } .fx-peak { font-size: 11.5px; color: #7a2318; }
+.fx-badges { display: flex; flex-wrap: wrap; gap: 3px; margin: 5px 0; } .fx-badge { background: #fff1dd; border: 1px solid #f6cf9c; border-radius: 999px; padding: 0 6px; font-size: 11px; }
+.fx-card .go { font-size: 11.5px !important; padding: 2px 10px !important; }
+
+/* 7. 성향 테스트 */
+.fx-ty { background: #fff; border-radius: 18px; padding: 16px 20px; box-shadow: 0 4px 14px rgba(47,42,37,.08); text-align: center; }
+.fx-ty-prog { display: flex; gap: 6px; justify-content: center; } .fx-ty-prog i { width: 30px; height: 6px; border-radius: 999px; background: #eee2d6; } .fx-ty-prog i.done { background: var(--or); } .fx-ty-prog i.now { background: var(--navy); }
+.fx-ty-q { font-size: 20px; font-weight: 800; margin: 12px 0; animation: fxRise .35s both; }
+.fx-ans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.fx-ans { font: inherit; font-size: 15.5px; font-weight: 700; padding: 12px 10px; border: 2px solid #f0dcc8; border-radius: 14px; background: #fffaf4; cursor: pointer; transition: transform .12s, border-color .2s; animation: fxRise .35s both; }
+.fx-ans:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--or); }
+select.fx-ans { font-size: 14px; }
+.fx-ty-done small { letter-spacing: 3px; font-weight: 800; color: var(--or-d); font-size: 12px; }
+.fx-ty-name { font-size: 28px; font-weight: 800; color: var(--navy); margin: 4px 0 8px; animation: fxDot .6s cubic-bezier(.3,1.6,.5,1) both; }
+.fx-ty-done .fx-row { justify-content: center; }
+
+/* 도로망 · 하루 시뮬레이션 */
+.fx-roadsw input { width: auto !important; vertical-align: middle; }
+.fx-roadsw { background: #f1eefb; border: 1px solid #d6cff0; border-radius: 999px; padding: 0 10px; }
+.fx-simbar { margin-top: 8px; font-size: 13px; }
+.fx-simlog { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.fx-logrow { background: #fff; border-radius: 10px; padding: 5px 10px; font-size: 13.5px; box-shadow: 0 2px 6px rgba(47,42,37,.06); animation: fxRise .35s both; }
+.fx-logrow.fx-sum { background: #fff6e6; font-weight: 700; }
+.routesvg .fx-bubble { animation: fxDot .5s cubic-bezier(.3,1.6,.5,1) both; transform-box: fill-box; transform-origin: center; }
+
+@media (max-width: 700px) { .fx-vs { grid-template-columns: 1fr; } .fx-vs-mid { margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { #fx-playground *, .fx-playbtn, .fx-mapclock, .fx-logrow, .fx-intro { animation: none !important; transition: none !important; } svg.fx-drawsvg .fx-real { stroke-dashoffset: 0; } }
+@media print { #fx-playground, .fx-playbtn, .fx-mapclock, .fx-intro, .fx-simbar, .fx-roadsw { display: none !important; } }
