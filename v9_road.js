@@ -238,8 +238,13 @@ const ROAD = (() => {
       tally[ico]++;
       const bub = mk("text", { x: c[0] + 14, y: c[1] - 12, "font-size": 20, class: "fx-bubble" }, ico); bub.classList.add("fx-sim");
       if (log) log.insertAdjacentHTML("beforeend", `<div class="fx-logrow"><b>${hhmm(r.at)}</b> ${i + 1}. ${escH(r.s.n)} 도착 — ${ico} ${txt}${r.dens !== null ? ` <span class="dim">(${fmtN(r.dens)}명/km²)</span>` : ""}</div>`);
+      // v11: 도착 알림 + 간단한 게임 (게임 창이 열려 있는 동안 시뮬레이션은 멈춤)
+      window.FXGAME && FXGAME.arrive(r.s, i, { at: r.at, di: r.d.i, via: "sim" });
     };
+    let lastNow = 0;
     const tick = (now) => {
+      if (window.FXGAME && FXGAME.busy) { start += now - (lastNow || now); lastNow = now; simT = requestAnimationFrame(tick); return; }
+      lastNow = now;
       if (si < 0 || now - start >= steps[si].dur) {
         si++; start = now;
         if (si >= steps.length) {
@@ -247,7 +252,7 @@ const ROAD = (() => {
           if (log) log.insertAdjacentHTML("beforeend", `<div class="fx-logrow fx-sum">하루 요약: 😌 여유 ${tally["😌"]} · 😐 보통 ${tally["😐"]} · 😵 붐빔 ${tally["😵"]}${tally["❔"] ? ` · ❔ ${tally["❔"]}` : ""}` +
             (tally["😵"] ? ` — 붐빌 때 도착하는 곳이 있어요. 순서나 출발 시각을 바꿔 다시 돌려 봐요!` : ` — 붐비는 시간을 잘 피했어요!`) + `</div>`);
           btn.disabled = false; btn.textContent = "↻ 다시 보기";
-          window.FX && FX.unlock("sim");
+          window.FX && FX.unlock("sim"); window.FXEV && FXEV.emit("sim");
           return;
         }
         if (steps[si].kind === "stay") arrive(steps[si].i);

@@ -47,7 +47,7 @@
     const box = $("#fx-toasts"); if (!box) return;
     const t = document.createElement("div");
     t.className = "fx-toast"; t.style.setProperty("--c", m.c);
-    t.innerHTML = `<div class="seal">${m.ico}</div><div><small>STAMP!</small><b>${m.name}</b><span>${m.hint} — 여권 ${count()}/${MISSIONS.length}</span></div>`;
+    t.innerHTML = `<div class="seal">${m.ico}</div><div><small>STAMP!</small><b>${T(m.name)}</b><span>${T(m.hint)} — ${T("여권")} ${count()}/${MISSIONS.length}</span></div>`;
     t.addEventListener("click", () => openPass());
     box.appendChild(t);
     const r = t.getBoundingClientRect(); confetti(r.left + 30, r.top + 30, 28);
@@ -58,18 +58,18 @@
     const n = count();
     b.querySelector(".ring").style.setProperty("--p", Math.round((n / MISSIONS.length) * 100));
     b.querySelector(".n").textContent = `${n}/${MISSIONS.length}`;
-    b.querySelector("small").textContent = level();
+    b.querySelector("small").textContent = T(level());
   }
   function openPass() {
     const p = $("#fx-pass"), n = count();
     p.innerHTML = `<div class="book" role="dialog" aria-label="여행 여권">
-      <div class="cover"><small>SEOUL TRAVEL PASSPORT</small><h3>🛂 나의 서울 여행 여권</h3>
-        <div class="lv">지금 등급: <b>${level()}</b> · 스탬프 ${n} / ${MISSIONS.length}</div><div class="bar"><i style="width:0"></i></div>
+      <div class="cover"><small>SEOUL TRAVEL PASSPORT</small><h3>🛂 ${T("나의 서울 여행 여권")}</h3>
+        <div class="lv">${T("지금 등급")}: <b>${T(level())}</b> · ${T("스탬프")} ${n} / ${MISSIONS.length}</div><div class="bar"><i style="width:0"></i></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div>
       <div class="pages">${MISSIONS.map((m, i) => S.got[m.id]
-        ? `<div class="fx-stamp got ${fresh.has(m.id) ? "new" : ""}" style="--c:${m.c};--r:${rot(i)}deg"><div class="seal" data-date="${S.got[m.id]}">${m.ico}</div><b>${m.name}</b><span>${m.hint}</span></div>`
-        : `<div class="fx-stamp no"><div class="seal">?</div><b>${m.name}</b><span>${m.hint}</span></div>`).join("")}</div>
-      <div class="foot"><span>스탬프는 이 브라우저에만 저장돼요. 앱을 쓰다 보면 저절로 모여요!</span><button type="button" class="reset">처음부터 다시</button></div></div>`;
+        ? `<div class="fx-stamp got ${fresh.has(m.id) ? "new" : ""}" style="--c:${m.c};--r:${rot(i)}deg"><div class="seal" data-date="${S.got[m.id]}">${m.ico}</div><b>${T(m.name)}</b><span>${T(m.hint)}</span></div>`
+        : `<div class="fx-stamp no"><div class="seal">?</div><b>${T(m.name)}</b><span>${T(m.hint)}</span></div>`).join("")}</div>
+      <div class="foot"><span>${T("스탬프는 이 브라우저에만 저장돼요. 앱을 쓰다 보면 저절로 모여요!")}</span><button type="button" class="reset">${T("처음부터 다시")}</button></div></div>`;
     p.classList.add("open");
     requestAnimationFrame(() => requestAnimationFrame(() => { p.querySelector(".bar i").style.width = (n / MISSIONS.length) * 100 + "%"; }));
     fresh = new Set();
@@ -98,6 +98,7 @@
     addMissions(list) { list.forEach((m) => { if (!MISSIONS.some((x) => x.id === m.id)) MISSIONS.push(m); }); passBtn(); },
     confetti: (x, y, n) => confetti(x, y, n),
     has: (id) => !!S.got[id],
+    count: () => count(),
   };
 
   // ===================================================================
@@ -148,37 +149,39 @@
     if (DATA[cat.src]) types.push("fac");
     for (const type of shuffle(types)) {
       let rows, ask, unit;
-      const when = `${UI.wk ? "주말" : "평일"} ${hourText(UI.hour)}`;
+      const when = `${T(UI.wk ? "주말" : "평일")} ${hourT(UI.hour)}`;
       if (type === "pop") {
         rows = analysis1(UI.gu, UI.hour, UI.wk).rows.map((r) => ({ d: r.d, v: r.dens }));
-        ask = `${when}, 이 중 사람이 가장 <b>붐비는</b> 동은?`; unit = "명/km²";
+        ask = T("{when}, 이 중 사람이 가장 <b>붐비는</b> 동은?", { when }); unit = "명/km²";
       } else {
         rows = analysis2(UI.gu, UI.cat, UI.sub).rows.map((r) => ({ d: r.d, v: r.n }));
-        ask = `${ICON[UI.cat]} ${escH(catLabel())} 시설이 가장 <b>많은</b> 동은?`; unit = "곳";
+        ask = T("{cat} 시설이 가장 <b>많은</b> 동은?", { cat: `${ICON[UI.cat]} ${escH(T(catLabel()))}` }); unit = "곳";
       }
       if (!UI.gu) rows = rows.slice(0, 40); // 서울 전체면 이름이 익숙한 상위 동 위주로
       const pick = [], seen = new Set();
       for (const r of shuffle(rows.slice())) { const k = Math.round(r.v); if (seen.has(k)) continue; seen.add(k); pick.push(r); if (pick.length === 4) break; }
       if (pick.length < 2) continue;
       const best = pick.reduce((a, b) => (b.v > a.v ? b : a));
-      return { type, ask, unit, pick, best, done: false, cond: `${guLabel()} · ${when}${type === "fac" ? " · " + catLabel() : ""}` };
+      return { type, ask, unit, pick, best, done: false, cond: `${T(guLabel())} · ${when}${type === "fac" ? " · " + T(catLabel()) : ""}` };
     }
     return null;
+  }
+  function scoreHtml() {
+    return `<span class="score">${T("맞힌 문제")} <b>${Q.score}</b> / ${Q.tries}${Q.streak >= 2 ? ` · <span class="fire">🔥</span> ${T("{n}연속", { n: Q.streak })}` : ""}${S.best ? ` · ${T("최고 {n}연속", { n: S.best })}` : ""}</span>`;
   }
   function quizBox() { return $("#fx-quiz"); }
   function renderQuiz() {
     const box = quizBox(); if (!box) return;
     const ok = DATA.pop || DATA[CATS.find((c) => c.id === UI.cat).src];
-    const head = `<div class="qh"><h4>🎮 미니 게임 — 어디가 1등일까?</h4>
-      <span class="score">맞힌 문제 <b>${Q.score}</b> / ${Q.tries}${Q.streak >= 2 ? ` · <span class="fire">🔥</span> ${Q.streak}연속` : ""}${S.best ? ` · 최고 ${S.best}연속` : ""}</span></div>`;
-    if (!ok) { box.innerHTML = head + `<p class="lock">🔒 생활인구나 시설 파일을 넣으면 게임이 열려요. 지도를 보기 전에 감으로 맞혀 봐요!</p>`; return; }
+    const head = `<div class="qh"><h4>🎮 ${T("미니 게임 — 어디가 1등일까?")}</h4>${scoreHtml()}</div>`;
+    if (!ok) { box.innerHTML = head + `<p class="lock">🔒 ${T("생활인구나 시설 파일을 넣으면 게임이 열려요. 지도를 보기 전에 감으로 맞혀 봐요!")}</p>`; return; }
     if (!Q.cur) Q.cur = makeQ();
     const q = Q.cur;
-    if (!q) { box.innerHTML = head + `<p class="lock">이 조건에서는 문제를 만들 동이 부족해요. 구나 분류를 바꿔 보세요.</p>`; return; }
+    if (!q) { box.innerHTML = head + `<p class="lock">${T("이 조건에서는 문제를 만들 동이 부족해요. 구나 분류를 바꿔 보세요.")}</p>`; return; }
     box.innerHTML = head + `<p class="ask">${q.ask}</p>
       <div class="choices">${q.pick.map((r, i) => `<button type="button" data-q="${i}"><span class="bar"></span><span class="t">${escH(r.d.name)}</span><span class="v">${UI.gu ? "" : escH(r.d.gu)}</span></button>`).join("")}</div>
       <div class="res"></div>
-      <p class="cond">문제 조건: ${escH(q.cond)} · 위에서 조건을 바꾸면 다음 문제에 반영돼요</p>`;
+      <p class="cond">${T("문제 조건")}: ${escH(q.cond)} · ${T("위에서 조건을 바꾸면 다음 문제에 반영돼요")}</p>`;
   }
   function countUp(el, to, unit) {
     if (calm()) { el.textContent = `${fmtN(Math.round(to))}${unit}`; return; }
@@ -203,13 +206,13 @@
     });
     const res = box.querySelector(".res");
     res.innerHTML = (right
-      ? `<span class="ok">정답! 🎉</span> ${Q.streak >= 2 ? `${Q.streak}문제 연속이에요!` : "감이 좋은데요?"}`
-      : `<span class="no">아쉬워요 😅</span> 1등은 <b>${escH(q.best.d.name)}</b>이었어요.`) +
-      ` <a href="#map" class="go" data-di="${q.best.d.i}">지도에서 보기</a> &nbsp;<button type="button" class="go" data-qnext>다음 문제 →</button>`;
-    box.querySelector(".score").outerHTML = `<span class="score">맞힌 문제 <b>${Q.score}</b> / ${Q.tries}${Q.streak >= 2 ? ` · <span class="fire">🔥</span> ${Q.streak}연속` : ""}${S.best ? ` · 최고 ${S.best}연속` : ""}</span>`;
+      ? `<span class="ok">${T("정답! 🎉")}</span> ${Q.streak >= 2 ? T("{n}문제 연속이에요!", { n: Q.streak }) : T("감이 좋은데요?")}`
+      : `<span class="no">${T("아쉬워요 😅")}</span> ${T("1등은 <b>{name}</b>이었어요.", { name: escH(q.best.d.name) })}`) +
+      ` <a href="#map" class="go" data-di="${q.best.d.i}">${T("지도에서 보기")}</a> &nbsp;<button type="button" class="go" data-qnext>${T("다음 문제 →")}</button>`;
+    box.querySelector(".score").outerHTML = scoreHtml();
     if (right) {
       const r = btns[i].getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 36);
-      unlock("quiz1"); if (Q.streak >= 3) unlock("quiz3");
+      unlock("quiz1"); if (Q.streak >= 3) unlock("quiz3"); window.FXEV && FXEV.emit("quiz");
     }
   }
   document.addEventListener("click", (e) => {
@@ -259,7 +262,7 @@
     const w = document.createElement("div");
     w.className = "fx-runway";
     w.innerHTML = `<div class="track"><div class="fill" style="width:${pos(from)}%"></div><span class="plane" style="left:${pos(from)}%">✈️</span></div>
-      <div class="marks">${["출발", "1", "2", "3", "이륙!"].map((x, i) => `<span class="${i <= have ? "on" : ""}">${x}</span>`).join("")}</div>`;
+      <div class="marks">${["출발", "1", "2", "3", "이륙!"].map((x, i) => `<span class="${i <= have ? "on" : ""}">${T(x)}</span>`).join("")}</div>`;
     el.appendChild(w);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       w.querySelector(".fill").style.width = pos(have) + "%"; w.querySelector(".plane").style.left = pos(have) + "%";
@@ -309,13 +312,14 @@
     $("#fx-pass-btn").addEventListener("click", openPass);
     $("#fx-pass").addEventListener("click", (e) => {
       if (e.target.id === "fx-pass" || e.target.closest(".x")) closePass();
-      if (e.target.closest(".reset") && confirm("여권 스탬프를 모두 지우고 처음부터 다시 모을까요?")) {
+      if (e.target.closest(".reset") && confirm(T("여권 스탬프를 모두 지우고 처음부터 다시 모을까요?"))) {
         S.got = {}; S.cards = []; S.gus = []; S.best = 0; save(); passBtn(); openPass();
       }
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePass(); });
     passBtn();
 
+    document.addEventListener("fx-lang", () => { passBtn(); if (!Q.cur || !Q.cur.done) { Q.cur = null; renderQuiz(); } }); // v11: 언어를 바꾸면 다시 그림
     // 미니 게임 상자 (② 둘러보기 오른쪽, 결과 설명 아래)
     const ex = $("#explain");
     if (ex) { ex.insertAdjacentHTML("afterend", `<div id="fx-quiz"></div>`); renderQuiz(); }

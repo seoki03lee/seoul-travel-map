@@ -105,8 +105,11 @@ const TRIP = {
     return this.items.map((s, i) => {
       let km = 0;
       if (i > 0) { km = dist(this.items[i - 1], s); total += km; t += this.stay + (km / this.speed) * 60; }
+      // v11: 원하는 도착 시각을 고정(s.pin, 분)했으면 일찍 도착할 때 그 시각까지 기다림. 고정이 없으면 v10과 같은 계산
+      let wait = 0;
+      if (s.pin != null && s.pin > t) { wait = s.pin - t; t = s.pin; }
       const at = Math.round(t), h = Math.floor(at / 60) % 24, d = DONG.list[s.di];
-      const r = { s, i, km, total, at, h, d, dens: null, crowd: null, quiet: null };
+      const r = { s, i, km, total, at, h, d, dens: null, crowd: null, quiet: null, wait: Math.round(wait), late: s.pin != null && Math.round(t) > s.pin };
       if (P) {
         const densAt = (hr) => { const j = (d.i * 24 + hr) * 2 + wk; return P.cnt[j] ? P.sum[j] / P.cnt[j] / d.area : null; };
         r.dens = densAt(h);
@@ -154,7 +157,7 @@ const TRIP = {
         <td><b>${escH(r.s.n)}</b><br><span class="dim">${escH(r.s.k)} · ${escH(r.s.a)}</span></td>
         <td>${escH(r.d.gu)} ${escH(r.d.name)}</td>
         <td class="num">${r.i ? fmtN(r.km, 1) : "출발"}</td>
-        <td>${hhmm(r.at)}</td>
+        <td>${hhmm(r.at)}${r.s.pin != null ? `<br><span class="dim">📌 ${hhmm(r.s.pin)} 고정${r.wait ? ` · ${r.wait}분 기다림` : r.late ? " · 늦게 도착" : ""}</span>` : ""}</td>
         <td class="num">${r.dens === null ? (DATA.pop ? "인구 자료 없음" : "생활인구 파일 필요") : fmtN(r.dens)}</td>
         <td>${r.crowd ? `<b class="bad">붐비는 시간에 도착</b>` : r.dens === null ? "" : r.h < 9 || r.h > 21 ? `<span class="dim">9~21시 밖</span>` : "—"}${r.quiet ? `<br><span class="dim">가장 덜 붐빔 ${r.quiet.h}시</span>` : ""}</td>
         <td class="nowrap"><button type="button" data-t="up" data-i="${r.i}" title="위로">↑</button><button type="button" data-t="down" data-i="${r.i}" title="아래로">↓</button><button type="button" data-t="del" data-i="${r.i}" title="빼기">✕</button></td>
